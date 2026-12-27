@@ -1,797 +1,1175 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Temecula Weather Service Models</title>
+<meta name="theme-color" content="#101820">
+<title>Temecula Weather Service - Model Viewer</title>
 
-<link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet"
+href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 
 <style>
+:root {
+  color-scheme: dark;
+  --panel: #111c27;
+  --line: #344757;
+  --muted: #aebdca;
+}
+
 * { box-sizing: border-box; }
-body {
-    margin: 0;
-    background: #101820;
-    color: #eee;
-    font-family: Arial, sans-serif;
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #101820;
+  color: #eef4f8;
+  font: 14px system-ui, Arial, sans-serif;
 }
+
 header {
-    height: 52px;
-    background: #17232e;
-    display: flex;
-    align-items: center;
-    padding: 0 15px;
-    border-bottom: 1px solid #344553;
-    font-weight: bold;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  background: #17232e;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
 }
+
 #map {
-    position: absolute;
-    inset: 52px 0 75px 0;
+  position: absolute;
+  inset: 50px 0 82px;
 }
+
 .panel {
-    position: absolute;
-    z-index: 5;
-    top: 65px;
-    left: 12px;
-    width: 245px;
-    background: rgba(17,27,37,.96);
-    border: 1px solid #40515f;
-    border-radius: 6px;
-    padding: 12px;
+  position: absolute;
+  z-index: 3;
+  top: 62px;
+  left: 12px;
+  width: min(310px, calc(100vw - 24px));
+  padding: 14px;
+  background: rgba(17,28,39,.96);
+  border: 1px solid #405363;
+  border-radius: 9px;
+  max-height: calc(100% - 160px);
+  overflow: auto;
 }
-.panel h3 {
-    margin: 0 0 12px;
-    font-size: 15px;
-}
+
+h2 { font-size: 15px; margin: 0 0 10px; }
+
 label {
-    display: block;
-    font-size: 12px;
-    color: #b7c5d0;
-    margin: 10px 0 4px;
+  display: block;
+  margin: 11px 0 4px;
+  color: var(--muted);
+  font-size: 12px;
 }
-select, button, input {
-    width: 100%;
-    padding: 8px;
-    background: #263746;
-    border: 1px solid #506273;
-    border-radius: 4px;
-    color: white;
+
+select, button {
+  width: 100%;
+  padding: 9px;
+  background: #263746;
+  border: 1px solid #506273;
+  border-radius: 5px;
+  color: white;
+  font: inherit;
 }
-button { cursor: pointer; margin-top: 8px; }
+
+button { cursor: pointer; margin-top: 9px; }
+
 button:hover { background: #36536b; }
+
+button:disabled { opacity: .55; cursor: wait; }
+
+input[type=range] {
+  width: 100%;
+  accent-color: #55b9e8;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 #status {
-    font-size: 11px;
-    color: #a9bbc9;
-    margin-top: 10px;
-    line-height: 1.5;
+  font-size: 12px;
+  color: #c0ced8;
+  margin-top: 10px;
+  min-height: 34px;
+  overflow-wrap: anywhere;
 }
+
+#runInfo {
+  font-size: 11px;
+  color: #aebdca;
+  margin-top: 6px;
+}
+
+#progress {
+  height: 3px;
+  background: #263746;
+  margin-top: 7px;
+}
+
+#progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #5cc5ef;
+}
+
 .bottom {
-    position: absolute;
-    bottom: 0;
-    height: 75px;
-    width: 100%;
-    background: #17232e;
-    border-top: 1px solid #344553;
-    padding: 9px 14px;
-    z-index: 5;
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  min-height: 82px;
+  padding: 8px 15px;
+  background: #17232e;
+  border-top: 1px solid var(--line);
 }
-#hour {
-    width: 100%;
-    margin: 8px 0;
+
+.timeline-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #c5d3df;
 }
-#hourLabel {
-    font-size: 12px;
-    color: #c5d3df;
+
+.timeline-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
+
+.timeline-controls button {
+  width: auto;
+  min-width: 76px;
+  padding: 6px 10px;
+  margin: 5px 0;
+}
+
+#hour { flex: 1; min-width: 0; }
+
 .legend {
-    position: absolute;
-    right: 12px;
-    bottom: 88px;
-    z-index: 4;
-    background: rgba(17,27,37,.94);
-    padding: 10px;
-    border-radius: 5px;
-    font-size: 11px;
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 96px;
+  width: 220px;
+  padding: 10px;
+  background: #111c27ed;
+  border: 1px solid #344757;
+  border-radius: 7px;
+  font-size: 11px;
 }
+
 .gradient {
-    width: 190px;
-    height: 12px;
-    margin: 6px 0;
-    background: linear-gradient(90deg,
-        #00a8ff,#00e5ff,#00d65b,#b8ed00,
-        #ffe600,#ff9900,#ff2800,#d00080,#a000ff);
+  height: 12px;
+  margin: 7px 0;
+  background: linear-gradient(
+    90deg,
+    #313695,#4575b4,#74add1,#abd9e9,
+    #e0f3f8,#ffffbf,#fee090,#fdae61,
+    #f46d43,#d73027,#a50026
+  );
 }
-@media(max-width:600px) {
-    .panel { width: 190px; }
-    .legend { display: none; }
+
+@media(max-width:650px) {
+  header { height: 46px; font-size: 11px; }
+  #map { inset: 46px 0 100px; }
+  .panel {
+    top: 55px;
+    left: 8px;
+    width: min(260px,calc(100vw - 16px));
+    padding: 10px;
+  }
+  .legend { display: none; }
+  .bottom { min-height: 100px; }
 }
 </style>
 </head>
 
 <body>
 
-<header>TEMECULA WEATHER SERVICE — NUMERICAL MODEL VIEWER</header>
+<header>
+TEMECULA WEATHER SERVICE — NUMERICAL MODEL VIEWER
+</header>
 
 <div id="map"></div>
 
-<div class="panel">
-    <h3>Model Controls</h3>
+<section class="panel">
 
-    <label>Numerical Model</label>
-    <select id="model">
-        <option value="WCWRF">WCWRF</option>
-        <option value="SCWRF">SCWRF</option>
-        <option value="FSCWRF">FSCWRF</option>
-    </select>
+<h2>Model controls</h2>
 
-    <label>Weather Parameter</label>
-    <select id="field"></select>
+<label for="model">Numerical model</label>
+<select id="model">
+<option>WCWRF</option>
+<option>SCWRF</option>
+<option>FSCWRF</option>
+</select>
 
-    <label>Forecast Hour</label>
-    <select id="forecast"></select>
+<label for="field">Weather parameter</label>
+<select id="field" disabled>
+<option>Loading layers...</option>
+</select>
 
-    <label>Opacity</label>
-    <input id="opacity" type="range" min="0" max="100" value="85">
+<label for="forecast">Forecast hour</label>
+<select id="forecast" disabled></select>
 
-    <label>Smoothing</label>
-    <select id="smoothing">
-        <option value="0">Off</option>
-        <option value="1">Light</option>
-        <option value="2" selected>Moderate</option>
-        <option value="3">Strong</option>
-    </select>
+<label for="opacity">Overlay opacity</label>
+<input id="opacity" type="range" min="0" max="100" value="85">
 
-    <button id="refresh">Refresh Model Data</button>
-    <button id="play">Play Forecast</button>
+<label for="smoothing">Grid smoothing</label>
+<select id="smoothing">
+<option value="0">Off</option>
+<option value="1" selected>Light</option>
+<option value="2">Moderate</option>
+</select>
 
-    <div id="status">Initializing viewer...</div>
+<div class="row">
+<button id="refresh">Refresh data</button>
+<button id="play">Play forecast</button>
 </div>
 
+<div id="status">Starting map...</div>
+<div id="progress"><i></i></div>
+<div id="runInfo"></div>
+
+</section>
+
 <div class="legend">
-    <div id="legendTitle">Reflectivity</div>
-    <div class="gradient"></div>
-    <div>Low values → High values</div>
+<div id="legendTitle">Forecast values</div>
+<div class="gradient"></div>
+<div id="legendRange">Low values → High values</div>
 </div>
 
 <div class="bottom">
-    <div id="hourLabel">Forecast hour: 0</div>
-    <input id="hour" type="range" min="0" max="0" value="0">
+
+<div class="timeline-head">
+<span id="hourLabel">Forecast hour: —</span>
+<span id="validTime"></span>
+</div>
+
+<div class="timeline-controls">
+<button id="previous">◀</button>
+<input id="hour" type="range" min="0" max="0" value="0" disabled>
+<button id="next">▶</button>
+</div>
+
 </div>
 
 <script>
 "use strict";
 
-const API_KEY = "gnhFSXoJLhXT1PqeLAoT";
-const REFRESH_INTERVAL = 5 * 60 * 1000;
+const BASE =
+"https://raw.githubusercontent.com/Temecula-Weather-Service/ModelData/main/";
+
+const POLL_MS = 300000;
+const CACHE_LIMIT = 40;
 
 const $ = id => document.getElementById(id);
 
 const state = {
-    model: "WCWRF",
-    domain: null,
-    layers: [],
-    grid: null,
-    frame: null,
-    layer: null,
-    hour: 0,
-    playing: false,
-    timer: null,
-    cache: new Map(),
-    opacity: 0.85,
-    smoothing: 2
+  model: "WCWRF",
+  runPath: "",
+  cycle: "",
+  latest: null,
+  domain: null,
+  grid: null,
+  layers: [],
+  layer: null,
+  frame: null,
+  frameIndex: 0,
+  playing: false,
+  playTimer: null,
+  cache: new Map(),
+  db: null,
+  opacity: .85,
+  smoothing: 1,
+  layerObject: null,
+  loadToken: 0
 };
 
 const map = new maplibregl.Map({
-    container: "map",
-    style:
-      "https://api.maptiler.com/maps/hybrid-v4/style.json?key=" +
-      API_KEY,
-    center: [-119, 36],
-    zoom: 4.5,
-    maxZoom: 12,
-    attributionControl: true
+  container: "map",
+  style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+  center: [-119.5, 36],
+  zoom: 4.3,
+  maxZoom: 12
 });
 
-map.addControl(new maplibregl.NavigationControl(), "top-right");
+map.addControl(
+  new maplibregl.NavigationControl(),
+  "top-right"
+);
 
-function status(message) {
-    $("status").textContent = message;
+function setStatus(message) {
+  $("status").textContent = message;
 }
 
-function modelURL(path) {
-    return `${state.model}/${path}`;
+function setProgress(value) {
+  $("progress").firstElementChild.style.width =
+    Math.max(0, Math.min(100, value)) + "%";
 }
 
-async function getJSON(url) {
-    const response = await fetch(url, { cache: "no-store" });
-    if (!response.ok) {
-        throw new Error(`${response.status}: ${url}`);
-    }
-    return response.json();
+function url(path) {
+  return BASE + path.replace(/^\//, "");
 }
 
-async function getFrame(url) {
-    if (state.cache.has(url)) {
-        return state.cache.get(url);
-    }
+async function json(path) {
+  const response = await fetch(url(path), {
+    cache: "no-store"
+  });
 
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(`Unable to load ${url}`);
-    }
+  if (!response.ok) {
+    throw Error("HTTP " + response.status + ": " + path);
+  }
 
-    let data;
-
-    if (url.endsWith(".gz")) {
-        const buffer = await response.arrayBuffer();
-        const stream = new Blob([buffer])
-            .stream()
-            .pipeThrough(new DecompressionStream("gzip"));
-        data = JSON.parse(await new Response(stream).text());
-    } else {
-        data = await response.json();
-    }
-
-    state.cache.set(url, data);
-
-    // Keep the in-memory cache bounded.
-    while (state.cache.size > 30) {
-        state.cache.delete(state.cache.keys().next().value);
-    }
-
-    return data;
+  return response.json();
 }
 
-function findLayer(id) {
-    return state.layers.find(layer => layer.id === id);
+function layerList(obj) {
+  const src = obj.layers || {};
+
+  if (Array.isArray(src)) return src;
+
+  return Object.entries(src)
+    .map(([name, value]) => ({...value, name}))
+    .filter(layer => layer.id);
+}
+
+function frameLead(layer, index) {
+  return Number(
+    layer.leads?.[String(index)] ??
+    layer.hours?.[index] ??
+    index
+  );
+}
+
+function cycleDate(cycle) {
+  const match = String(cycle || "").match(
+    /^(\d{4})(\d{2})(\d{2})(\d{2})$/
+  );
+
+  return match
+    ? new Date(Date.UTC(
+        +match[1], +match[2]-1,
+        +match[3], +match[4]
+      ))
+    : new Date(cycle);
+}
+
+function validLabel() {
+  const date = cycleDate(state.cycle);
+
+  if (!Number.isFinite(date.getTime())) return "";
+
+  date.setUTCHours(
+    date.getUTCHours() +
+    frameLead(state.layer, state.frameIndex)
+  );
+
+  return date.toLocaleString(undefined, {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short"
+  });
+}
+
+function stop() {
+  state.playing = false;
+  clearInterval(state.playTimer);
+  $("play").textContent = "Play forecast";
+}
+
+function setSelect(select, items, make) {
+  select.replaceChildren();
+
+  for (const item of items) {
+    const option = document.createElement("option");
+    const result = make(item);
+
+    option.value = String(result.value);
+    option.textContent = result.label;
+
+    select.append(option);
+  }
+
+  select.disabled = !items.length;
+}
+
+async function openDB() {
+  if (!("indexedDB" in window)) return null;
+
+  return new Promise(resolve => {
+    const request = indexedDB.open(
+      "tws-model-cache-v2", 1
+    );
+
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("frames");
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+  });
+}
+
+async function dbGet(key) {
+  if (!state.db) return null;
+
+  return new Promise(resolve => {
+    const request = state.db
+      .transaction("frames")
+      .objectStore("frames")
+      .get(key);
+
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => resolve(null);
+  });
+}
+
+async function dbPut(key, value) {
+  if (!state.db) return;
+
+  return new Promise(resolve => {
+    const transaction = state.db.transaction(
+      "frames", "readwrite"
+    );
+
+    transaction.objectStore("frames").put(value, key);
+
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => resolve();
+  });
+}
+
+async function getFrame(path) {
+  if (state.cache.has(path)) {
+    return state.cache.get(path);
+  }
+
+  const stored = await dbGet(path);
+
+  if (stored) {
+    state.cache.set(path, stored);
+    return stored;
+  }
+
+  const response = await fetch(url(path));
+
+  if (!response.ok) {
+    throw Error("Forecast frame unavailable: " + path);
+  }
+
+  let data;
+
+  if (path.endsWith(".gz")) {
+    if (!("DecompressionStream" in window)) {
+      throw Error("Browser does not support gzip decompression.");
+    }
+
+    const stream = response.body.pipeThrough(
+      new DecompressionStream("gzip")
+    );
+
+    data = JSON.parse(
+      await new Response(stream).text()
+    );
+  } else {
+    data = await response.json();
+  }
+
+  state.cache.set(path, data);
+
+  await dbPut(path, data);
+
+  while (state.cache.size > CACHE_LIMIT) {
+    state.cache.delete(
+      state.cache.keys().next().value
+    );
+  }
+
+  return data;
 }
 
 async function loadModel() {
-    stopPlayback();
+  stop();
 
-    state.model = $("model").value;
-    state.grid = null;
-    state.frame = null;
-    state.layer = null;
+  const token = ++state.loadToken;
 
-    status("Loading model configuration...");
+  state.model = $("model").value;
+  state.grid = null;
+  state.frame = null;
+  state.layer = null;
 
-    const [domain, layers, latest] = await Promise.all([
-        getJSON(modelURL("domain.json")),
-        getJSON(modelURL("map/layers.json")),
-        getJSON(modelURL("latest.json")).catch(() => null)
+  $("field").disabled = true;
+  $("forecast").disabled = true;
+
+  setProgress(5);
+  setStatus("Checking " + state.model + " latest run...");
+
+  try {
+    const [latest, domain] = await Promise.all([
+      json(state.model + "/latest.json"),
+      json(state.model + "/domain.json")
     ]);
 
+    if (token !== state.loadToken) return;
+
+    if (!latest.path) {
+      throw Error("latest.json does not contain a run path.");
+    }
+
+    if (
+      latest.status &&
+      latest.status !== "complete"
+    ) {
+      throw Error("Latest run is not complete.");
+    }
+
+    state.latest = latest;
+    state.cycle = latest.cycle;
+    state.runPath = latest.path.endsWith("/")
+      ? latest.path
+      : latest.path + "/";
+
     state.domain = domain;
-    state.layers = layers.layers || [];
+
+    setProgress(25);
+    setStatus("Loading forecast layers...");
+
+    const metadata = await json(
+      state.runPath + "map/layers.json"
+    );
+
+    if (token !== state.loadToken) return;
+
+    state.layers = layerList(metadata);
 
     if (!state.layers.length) {
-        throw new Error("No weather layers were found.");
+      throw Error("No forecast layers available.");
     }
 
-    $("field").innerHTML = "";
+    setSelect(
+      $("field"),
+      state.layers,
+      layer => ({
+        value: layer.id,
+        label: layer.name || layer.id
+      })
+    );
 
-    for (const layer of state.layers) {
-        const option = document.createElement("option");
-        option.value = layer.id;
-        option.textContent = layer.name || layer.id;
-        $("field").appendChild(option);
+    state.layer = state.layers[0];
+
+    $("field").value = state.layer.id;
+
+    populateHours(state.layer);
+
+    const bounds = metadata.bounds;
+
+    if (Array.isArray(bounds) && bounds.length === 2) {
+      map.fitBounds(
+        [
+          [bounds[0][1], bounds[0][0]],
+          [bounds[1][1], bounds[1][0]]
+        ],
+        {padding: 45, duration: 700, maxZoom: 7}
+      );
     }
 
-    const firstLayer = state.layers[0];
-    state.layer = firstLayer;
+    $("runInfo").textContent =
+      state.model + " · Cycle " +
+      state.cycle + " UTC";
 
-    $("forecast").innerHTML = "";
+    await loadGrid(token);
 
-    const hours = firstLayer.hours || [0];
+    if (token !== state.loadToken) return;
 
-    for (const hour of hours) {
-        const option = document.createElement("option");
-        option.value = hour;
-        option.textContent = `F${String(hour).padStart(2, "0")}`;
-        $("forecast").appendChild(option);
+    await loadCurrentFrame(token);
+
+  } catch (error) {
+    if (token === state.loadToken) {
+      console.error(error);
+      setStatus("Unable to load model: " + error.message);
+      setProgress(0);
     }
-
-    $("hour").min = 0;
-    $("hour").max = Math.max(0, hours.length - 1);
-    $("hour").value = 0;
-
-    if (latest?.cycle) {
-        status(`Model loaded. Cycle: ${latest.cycle}`);
-    }
-
-    await loadFrame();
+  }
 }
 
-async function loadFrame() {
-    const layerId = $("field").value;
-    const layer = findLayer(layerId);
+function populateHours(layer) {
+  const hours = layer.hours || [0];
 
-    if (!layer) return;
+  setSelect(
+    $("forecast"),
+    hours,
+    (hour, index) => ({
+      value: index,
+      label: "F" + String(
+        frameLead(layer, index)
+      ).padStart(2, "0")
+    })
+  );
 
-    state.layer = layer;
-    state.hour = Number($("forecast").value || 0);
+  $("hour").min = 0;
+  $("hour").max = Math.max(0, hours.length - 1);
+  $("hour").value = 0;
+  $("hour").disabled = !hours.length;
 
-    status(`Loading ${state.model} ${layerId} F${state.hour}...`);
-
-    try {
-        const gridURL = modelURL("data/grid.json");
-
-        if (!state.grid) {
-            state.grid = await getJSON(gridURL);
-        }
-
-        const frameURL = modelURL(
-            `data/${layerId}_${state.hour}.json.gz`
-        );
-
-        const frame = await getFrame(frameURL);
-
-        // Frame values and grid coordinates are separate.
-        state.frame = { ...state.grid, ...frame };
-
-        if (!state.frame.values) {
-            throw new Error("Forecast frame has no values array.");
-        }
-
-        if (!state.frame.lats || !state.frame.lons) {
-            throw new Error("Grid coordinates are missing.");
-        }
-
-        if (state.frame.lats.length < 2 ||
-            state.frame.lons.length < 2) {
-            throw new Error("Grid coordinate arrays are too small.");
-        }
-
-        updateRenderer();
-
-        $("hourLabel").textContent =
-            `Forecast hour: ${state.hour}`;
-
-        $("legendTitle").textContent =
-            layer.name || layer.id;
-
-        status(
-            `${state.model} | ${layer.name || layer.id} | F${state.hour} | Loaded`
-        );
-
-    } catch (error) {
-        console.error(error);
-        status("Error: " + error.message);
-    }
+  state.frameIndex = 0;
 }
 
-function makeShader(gl, type, source) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
+async function loadGrid(token) {
+  if (state.grid) return;
 
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        throw new Error(gl.getShaderInfoLog(shader));
-    }
+  setStatus("Loading model grid...");
 
-    return shader;
+  state.grid = await json(
+    state.runPath + "data/grid.json"
+  );
+
+  const grid = state.grid;
+
+  if (
+    !grid.lats ||
+    !grid.lons ||
+    !grid.width ||
+    !grid.height
+  ) {
+    throw Error(
+      "grid.json requires width, height, lats and lons."
+    );
+  }
+
+  if (
+    grid.lons.length !== grid.width ||
+    grid.lats.length !== grid.height
+  ) {
+    throw Error("Grid dimensions do not match coordinates.");
+  }
+
+  setProgress(40);
 }
 
-function makeProgram(gl, vertex, fragment) {
-    const program = gl.createProgram();
+async function loadCurrentFrame(token = state.loadToken) {
+  const layer = state.layer;
 
-    gl.attachShader(program, makeShader(gl, gl.VERTEX_SHADER, vertex));
-    gl.attachShader(program, makeShader(gl, gl.FRAGMENT_SHADER, fragment));
+  if (!layer) return;
 
-    gl.linkProgram(program);
+  const index = Number($("forecast").value || 0);
 
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        throw new Error(gl.getProgramInfoLog(program));
+  state.frameIndex = index;
+
+  const lead = frameLead(layer, index);
+
+  const path =
+    state.runPath +
+    "data/" +
+    layer.id +
+    "_" +
+    index +
+    ".json.gz";
+
+  setStatus("Downloading " + layer.name + "...");
+
+  setProgress(45);
+
+  try {
+    const frame = await getFrame(path);
+
+    if (token !== state.loadToken) return;
+
+    const values = frame.values || frame.data;
+
+    if (!values) {
+      throw Error("Frame JSON has no values array.");
     }
 
-    return program;
+    const flat = Array.isArray(values[0])
+      ? values.flat()
+      : values;
+
+    const expected =
+      state.grid.width * state.grid.height;
+
+    if (flat.length !== expected) {
+      throw Error(
+        "Frame contains " + flat.length +
+        " values; grid expects " + expected + "."
+      );
+    }
+
+    state.frame = {
+      values: flat,
+      width: state.grid.width,
+      height: state.grid.height,
+      lons: state.grid.lons,
+      lats: state.grid.lats
+    };
+
+    updateRenderer();
+
+    $("hour").value = index;
+
+    $("hourLabel").textContent =
+      "Forecast hour: F" +
+      String(lead).padStart(2, "0");
+
+    $("validTime").textContent =
+      "Valid " + validLabel();
+
+    $("runInfo").textContent =
+      state.model + " · Initialized " +
+      state.cycle + " UTC · Lead " + lead + "h";
+
+    $("legendTitle").textContent =
+      layer.name || layer.id;
+
+    $("legendRange").textContent =
+      layer.lo + " – " + layer.hi +
+      (layer.units ? " " + layer.units : "");
+
+    setStatus(
+      "Loaded " + layer.name +
+      " · F" + lead
+    );
+
+    setProgress(100);
+
+    prefetchNext(token);
+
+  } catch (error) {
+    if (token === state.loadToken) {
+      console.error(error);
+      setStatus("Frame unavailable: " + error.message);
+      setProgress(0);
+    }
+  }
 }
 
-const vertexShader = `#version 300 es
-in vec2 a_position;
-in vec2 a_uv;
+async function prefetchNext(token) {
+  const hours = state.layer?.hours || [];
 
+  for (let offset = 1; offset <= 2; offset++) {
+    const index = state.frameIndex + offset;
+
+    if (index >= hours.length) break;
+
+    const path =
+      state.runPath +
+      "data/" +
+      state.layer.id +
+      "_" +
+      index +
+      ".json.gz";
+
+    if (!state.cache.has(path)) {
+      getFrame(path).catch(() => {});
+    }
+
+    if (token !== state.loadToken) return;
+  }
+}
+
+const VS = `#version 300 es
+in vec2 a_pos;
+in float a_value;
 uniform mat4 u_matrix;
-
-out vec2 v_uv;
+out float v_value;
 
 void main() {
-    v_uv = a_uv;
-    gl_Position = u_matrix * vec4(a_position, 0.0, 1.0);
+  gl_Position = u_matrix * vec4(a_pos, 0.0, 1.0);
+  v_value = a_value;
 }`;
 
-const fragmentShader = `#version 300 es
+const FS = `#version 300 es
 precision highp float;
-precision highp sampler2D;
 
-in vec2 v_uv;
+in float v_value;
 
-uniform sampler2D u_values;
-uniform sampler2D u_palette;
-uniform float u_opacity;
-uniform float u_smoothing;
-uniform vec2 u_size;
 uniform float u_min;
 uniform float u_max;
+uniform float u_opacity;
 
-out vec4 color;
+out vec4 outColor;
 
-float sampleValue(vec2 uv) {
-    return texture(u_values, uv).r;
+vec3 ramp(float t) {
+  vec3 c[9];
+
+  c[0] = vec3(.192,.212,.584);
+  c[1] = vec3(.271,.459,.706);
+  c[2] = vec3(.455,.678,.820);
+  c[3] = vec3(.671,.851,.914);
+  c[4] = vec3(.878,.953,.969);
+  c[5] = vec3(.996,.996,.749);
+  c[6] = vec3(.996,.682,.380);
+  c[7] = vec3(.957,.427,.263);
+  c[8] = vec3(.647,.149,.196);
+
+  float x = clamp(t,0.,1.) * 8.;
+  int i = int(floor(x));
+
+  return mix(
+    c[i],
+    c[min(i+1,8)],
+    fract(x)
+  );
 }
 
 void main() {
-    float value = sampleValue(v_uv);
+  if (isnan(v_value) || isinf(v_value)) discard;
 
-    if (u_smoothing > 0.5) {
-        vec2 px = 1.0 / u_size;
+  float t = clamp(
+    (v_value-u_min)/max(.000001,u_max-u_min),
+    0.,1.
+  );
 
-        float total = value * 4.0;
-        float weight = 4.0;
-
-        total += sampleValue(v_uv + vec2(px.x, 0.0)) * 2.0;
-        total += sampleValue(v_uv - vec2(px.x, 0.0)) * 2.0;
-        total += sampleValue(v_uv + vec2(0.0, px.y)) * 2.0;
-        total += sampleValue(v_uv - vec2(0.0, px.y)) * 2.0;
-        weight += 8.0;
-
-        if (u_smoothing > 1.5) {
-            total += sampleValue(v_uv + px) ;
-            total += sampleValue(v_uv - px);
-            total += sampleValue(v_uv + vec2(px.x, -px.y));
-            total += sampleValue(v_uv + vec2(-px.x, px.y));
-            weight += 4.0;
-        }
-
-        value = total / weight;
-    }
-
-    if (isnan(value) || isinf(value)) discard;
-
-    float t = clamp((value - u_min) / max(0.0001, u_max-u_min), 0.0, 1.0);
-
-    vec4 result = texture(u_palette, vec2(t, 0.5));
-    color = vec4(result.rgb, result.a * u_opacity);
+  outColor = vec4(ramp(t),u_opacity);
 }`;
 
-class WeatherLayer {
-    constructor() {
-        this.id = "weather-data";
-        this.type = "custom";
-        this.renderingMode = "2d";
-        this.program = null;
-        this.valueTexture = null;
-        this.paletteTexture = null;
-        this.buffer = null;
-        this.vertexCount = 0;
-        this.dirty = true;
+function shader(gl, type, source) {
+  const s = gl.createShader(type);
+
+  gl.shaderSource(s, source);
+  gl.compileShader(s);
+
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    throw Error(gl.getShaderInfoLog(s));
+  }
+
+  return s;
+}
+
+class GridLayer {
+  constructor() {
+    this.id = "weather-data";
+    this.type = "custom";
+    this.renderingMode = "2d";
+  }
+
+  onAdd(map, gl) {
+    this.gl = gl;
+
+    this.program = gl.createProgram();
+
+    gl.attachShader(
+      this.program,
+      shader(gl, gl.VERTEX_SHADER, VS)
+    );
+
+    gl.attachShader(
+      this.program,
+      shader(gl, gl.FRAGMENT_SHADER, FS)
+    );
+
+    gl.linkProgram(this.program);
+
+    if (!gl.getProgramParameter(
+      this.program,
+      gl.LINK_STATUS
+    )) {
+      throw Error(gl.getProgramInfoLog(this.program));
     }
 
-    onAdd(map, gl) {
-        this.gl = gl;
+    this.buffer = gl.createBuffer();
+  }
 
-        this.program = makeProgram(
-            gl, vertexShader, fragmentShader
+  update(frame, layer) {
+    const vertices = [];
+
+    const width = frame.width;
+    const height = frame.height;
+
+    const values = frame.values;
+    const lons = frame.lons;
+    const lats = frame.lats;
+
+    const valueAt = (x, y) =>
+      Number(values[y * width + x]);
+
+    const add = (x, y) => {
+      const value = valueAt(x, y);
+
+      const mercator =
+        maplibregl.MercatorCoordinate.fromLngLat(
+          [lons[x], lats[y]]
         );
 
-        this.buffer = gl.createBuffer();
-        this.valueTexture = gl.createTexture();
-        this.paletteTexture = gl.createTexture();
+      vertices.push(
+        mercator.x,
+        mercator.y,
+        Number.isFinite(value) ? value : NaN
+      );
+    };
 
-        this.createPalette();
+    for (let y = 0; y < height - 1; y++) {
+      for (let x = 0; x < width - 1; x++) {
+        const a = valueAt(x, y);
+        const b = valueAt(x + 1, y);
+        const c = valueAt(x, y + 1);
+        const d = valueAt(x + 1, y + 1);
+
+        if (![a,b,c,d].every(Number.isFinite)) continue;
+
+        add(x,y);
+        add(x+1,y);
+        add(x,y+1);
+
+        add(x+1,y);
+        add(x+1,y+1);
+        add(x,y+1);
+      }
     }
 
-    createPalette() {
-        const gl = this.gl;
+    const gl = this.gl;
 
-        const stops = [
-            [0, 0, 0, 0],
-            [0, 168, 255, 255],
-            [0, 229, 255, 255],
-            [0, 214, 91, 255],
-            [184, 237, 0, 255],
-            [255, 230, 0, 255],
-            [255, 153, 0, 255],
-            [255, 40, 0, 255],
-            [208, 0, 128, 255],
-            [160, 0, 255, 255]
-        ];
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
 
-        const pixels = new Uint8Array(256 * 4);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array(vertices),
+      gl.DYNAMIC_DRAW
+    );
 
-        for (let i = 0; i < 256; i++) {
-            const t = i / 255 * (stops.length - 1);
-            const a = Math.floor(t);
-            const b = Math.min(stops.length - 1, a + 1);
-            const f = t - a;
+    this.count = vertices.length / 3;
 
-            for (let c = 0; c < 4; c++) {
-                pixels[i * 4 + c] =
-                    stops[a][c] * (1-f) + stops[b][c] * f;
-            }
-        }
+    this.lo = Number(layer.lo);
+    this.hi = Number(layer.hi);
 
-        gl.bindTexture(gl.TEXTURE_2D, this.paletteTexture);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(
-            gl.TEXTURE_2D, 0, gl.RGBA,
-            256, 1, 0, gl.RGBA,
-            gl.UNSIGNED_BYTE, pixels
-        );
+    if (!Number.isFinite(this.lo)) {
+      this.lo = Math.min(...values.filter(Number.isFinite));
     }
 
-    update(data) {
-        const gl = this.gl;
-
-        const width = data.lons.length;
-        const height = data.lats.length;
-        const values = data.values;
-
-        if (values.length !== width * height) {
-            throw new Error(
-                `Grid dimensions ${width}x${height} do not match ` +
-                `${values.length} values.`
-            );
-        }
-
-        const floats = new Float32Array(values.length);
-        let min = Infinity;
-        let max = -Infinity;
-
-        for (let i = 0; i < values.length; i++) {
-            const v = Number(values[i]);
-            floats[i] = Number.isFinite(v) ? v : NaN;
-
-            if (Number.isFinite(v)) {
-                min = Math.min(min, v);
-                max = Math.max(max, v);
-            }
-        }
-
-        gl.bindTexture(gl.TEXTURE_2D, this.valueTexture);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-
-        gl.texImage2D(
-            gl.TEXTURE_2D, 0, gl.R32F,
-            width, height, 0,
-            gl.RED, gl.FLOAT, floats
-        );
-
-        this.width = width;
-        this.height = height;
-        this.min = min;
-        this.max = max;
-
-        this.buildMesh(data.lons, data.lats);
+    if (!Number.isFinite(this.hi)) {
+      this.hi = Math.max(...values.filter(Number.isFinite));
     }
 
-    buildMesh(lons, lats) {
-        const gl = this.gl;
-        const vertices = [];
+    if (this.hi <= this.lo) this.hi = this.lo + 1;
+  }
 
-        for (let y = 0; y < lats.length - 1; y++) {
-            for (let x = 0; x < lons.length - 1; x++) {
-                const points = [
-                    [x, y],
-                    [x+1, y],
-                    [x, y+1],
-                    [x+1, y],
-                    [x+1, y+1],
-                    [x, y+1]
-                ];
+  render(gl, args) {
+    if (!this.count) return;
 
-                for (const [gx, gy] of points) {
-                    const mc = maplibregl.MercatorCoordinate.fromLngLat(
-                        [lons[gx], lats[gy]]
-                    );
+    const matrix =
+      args.defaultProjectionData?.mainMatrix ||
+      args.modelViewProjectionMatrix;
 
-                    vertices.push(
-                        mc.x, mc.y,
-                        gx / (lons.length - 1),
-                        gy / (lats.length - 1)
-                    );
-                }
-            }
-        }
+    if (!matrix) return;
 
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-        gl.bufferData(
-            gl.ARRAY_BUFFER,
-            new Float32Array(vertices),
-            gl.STATIC_DRAW
-        );
+    gl.useProgram(this.program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
 
-        this.vertexCount = vertices.length / 4;
-    }
+    const position = gl.getAttribLocation(
+      this.program, "a_pos"
+    );
 
-    render(gl, args) {
-        if (!this.program || !this.vertexCount) return;
+    const value = gl.getAttribLocation(
+      this.program, "a_value"
+    );
 
-        const program = this.program;
+    gl.enableVertexAttribArray(position);
+    gl.enableVertexAttribArray(value);
 
-        gl.useProgram(program);
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+    gl.vertexAttribPointer(
+      position, 2, gl.FLOAT, false, 12, 0
+    );
 
-        const position = gl.getAttribLocation(program, "a_position");
-        const uv = gl.getAttribLocation(program, "a_uv");
+    gl.vertexAttribPointer(
+      value, 1, gl.FLOAT, false, 12, 8
+    );
 
-        gl.enableVertexAttribArray(position);
-        gl.enableVertexAttribArray(uv);
+    gl.uniformMatrix4fv(
+      gl.getUniformLocation(this.program, "u_matrix"),
+      false,
+      matrix
+    );
 
-        gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 16, 0);
-        gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, 16, 8);
+    gl.uniform1f(
+      gl.getUniformLocation(this.program, "u_min"),
+      this.lo
+    );
 
-        const matrix =
-            args.defaultProjectionData?.mainMatrix ||
-            args.modelViewProjectionMatrix;
+    gl.uniform1f(
+      gl.getUniformLocation(this.program, "u_max"),
+      this.hi
+    );
 
-        if (!matrix) return;
+    gl.uniform1f(
+      gl.getUniformLocation(this.program, "u_opacity"),
+      state.opacity
+    );
 
-        gl.uniformMatrix4fv(
-            gl.getUniformLocation(program, "u_matrix"),
-            false,
-            matrix
-        );
+    gl.enable(gl.BLEND);
 
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, this.valueTexture);
-        gl.uniform1i(gl.getUniformLocation(program, "u_values"), 0);
+    gl.blendFunc(
+      gl.SRC_ALPHA,
+      gl.ONE_MINUS_SRC_ALPHA
+    );
 
-        gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, this.paletteTexture);
-        gl.uniform1i(gl.getUniformLocation(program, "u_palette"), 1);
+    gl.drawArrays(
+      gl.TRIANGLES,
+      0,
+      this.count
+    );
+  }
 
-        gl.uniform1f(
-            gl.getUniformLocation(program, "u_opacity"),
-            state.opacity
-        );
-
-        gl.uniform1f(
-            gl.getUniformLocation(program, "u_smoothing"),
-            state.smoothing
-        );
-
-        gl.uniform2f(
-            gl.getUniformLocation(program, "u_size"),
-            this.width, this.height
-        );
-
-        gl.uniform1f(
-            gl.getUniformLocation(program, "u_min"), this.min
-        );
-
-        gl.uniform1f(
-            gl.getUniformLocation(program, "u_max"), this.max
-        );
-
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
-        gl.drawArrays(gl.TRIANGLES, 0, this.vertexCount);
-    }
-
-    onRemove(map, gl) {
-        gl.deleteProgram(this.program);
-        gl.deleteBuffer(this.buffer);
-        gl.deleteTexture(this.valueTexture);
-        gl.deleteTexture(this.paletteTexture);
-    }
+  onRemove(map, gl) {
+    gl.deleteBuffer(this.buffer);
+    gl.deleteProgram(this.program);
+  }
 }
 
 function updateRenderer() {
-    if (!state.frame) return;
+  if (!state.frame || !map.isStyleLoaded()) return;
 
-    if (!state.layerObject) {
-        state.layerObject = new WeatherLayer();
-        map.addLayer(state.layerObject);
-    }
+  if (state.layerObject && map.getLayer("weather-data")) {
+    map.removeLayer("weather-data");
+    state.layerObject = null;
+  }
 
-    state.layerObject.update(state.frame);
-    map.triggerRepaint();
+  const layer = new GridLayer();
+
+  state.layerObject = layer;
+
+  map.addLayer(layer);
+
+  layer.update(state.frame, state.layer);
+
+  map.triggerRepaint();
 }
 
-function stopPlayback() {
-    state.playing = false;
-    clearInterval(state.timer);
-    $("play").textContent = "Play Forecast";
+function moveFrame(delta) {
+  const count = $("forecast").options.length;
+
+  if (!count) return;
+
+  const index = Math.max(
+    0,
+    Math.min(
+      count - 1,
+      Number($("forecast").value) + delta
+    )
+  );
+
+  $("forecast").value = index;
+
+  loadCurrentFrame();
 }
 
-function startPlayback() {
-    if (state.playing) {
-        stopPlayback();
-        return;
-    }
-
-    state.playing = true;
-    $("play").textContent = "Pause Forecast";
-
-    state.timer = setInterval(async () => {
-        const options = [...$("forecast").options];
-        const current = options.findIndex(
-            o => Number(o.value) === state.hour
-        );
-
-        const next = (current + 1) % options.length;
-
-        $("forecast").selectedIndex = next;
-        await loadFrame();
-    }, 1200);
-}
-
-$("model").addEventListener("change", () => {
-    if (state.layerObject && map.getLayer("weather-data")) {
-        map.removeLayer("weather-data");
-        state.layerObject = null;
-    }
-
-    loadModel().catch(e => status(e.message));
-});
+$("model").addEventListener("change", loadModel);
 
 $("field").addEventListener("change", () => {
-    const layer = findLayer($("field").value);
-    if (!layer) return;
+  state.layer = state.layers.find(
+    layer => layer.id === $("field").value
+  );
 
-    $("forecast").innerHTML = "";
+  if (!state.layer) return;
 
-    for (const hour of layer.hours || [0]) {
-        const option = document.createElement("option");
-        option.value = hour;
-        option.textContent = `F${String(hour).padStart(2, "0")}`;
-        $("forecast").appendChild(option);
-    }
-
-    loadFrame();
+  populateHours(state.layer);
+  loadCurrentFrame();
 });
 
-$("forecast").addEventListener("change", loadFrame);
+$("forecast").addEventListener(
+  "change",
+  loadCurrentFrame
+);
 
 $("hour").addEventListener("input", () => {
-    const options = [...$("forecast").options];
-    if (options.length) {
-        $("forecast").selectedIndex = Number($("hour").value);
-        loadFrame();
-    }
+  $("forecast").value = $("hour").value;
+  loadCurrentFrame();
 });
 
+$("previous").addEventListener(
+  "click",
+  () => moveFrame(-1)
+);
+
+$("next").addEventListener(
+  "click",
+  () => moveFrame(1)
+);
+
 $("opacity").addEventListener("input", () => {
-    state.opacity = Number($("opacity").value) / 100;
-    map.triggerRepaint();
+  state.opacity = Number($("opacity").value) / 100;
+  map.triggerRepaint();
 });
 
 $("smoothing").addEventListener("change", () => {
-    state.smoothing = Number($("smoothing").value);
-    map.triggerRepaint();
+  state.smoothing = Number($("smoothing").value);
+
+  if (state.frame) updateRenderer();
 });
 
-$("refresh").addEventListener("click", async () => {
-    state.cache.clear();
-    state.grid = null;
-    await loadModel();
+$("refresh").addEventListener("click", () => {
+  state.cache.clear();
+  state.grid = null;
+  loadModel();
 });
 
-$("play").addEventListener("click", startPlayback);
+$("play").addEventListener("click", () => {
+  if (state.playing) {
+    stop();
+    return;
+  }
 
-map.on("load", () => {
-    loadModel().catch(error => {
-        console.error(error);
-        status("Initialization failed: " + error.message);
-    });
+  if (!$("forecast").options.length) return;
+
+  state.playing = true;
+  $("play").textContent = "Pause";
+
+  state.playTimer = setInterval(() => {
+    const count = $("forecast").options.length;
+
+    if (!count) return;
+
+    const next =
+      (Number($("forecast").value) + 1) % count;
+
+    $("forecast").value = next;
+
+    loadCurrentFrame();
+  }, 1200);
 });
 
-setInterval(() => {
-    state.cache.clear();
-    state.grid = null;
-    loadModel().catch(error => status(error.message));
-}, REFRESH_INTERVAL);
+map.on("load", async () => {
+  state.db = await openDB();
+  await loadModel();
+});
+
+map.on("error", error => {
+  if (error?.error) {
+    setStatus("Map error: " + error.error.message);
+  }
+});
+
+setInterval(async () => {
+  try {
+    const latest = await json(
+      state.model + "/latest.json"
+    );
+
+    if (
+      latest.cycle &&
+      latest.cycle !== state.cycle &&
+      latest.status === "complete"
+    ) {
+      setStatus("New model run detected. Updating...");
+      await loadModel();
+    }
+
+  } catch (error) {
+    console.warn("Latest-run check failed", error);
+  }
+}, POLL_MS);
 
 </script>
 </body>
