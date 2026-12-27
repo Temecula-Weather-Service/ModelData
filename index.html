@@ -559,6 +559,27 @@ function currentLead() {
     : null;
 }
 
+/* ---------- Model catalog ---------- */
+
+/* domains.json is the one list of models. No forecast workflow writes it. */
+let catalog = {};
+
+const latestPath = model => catalog[model]?.latest || model + "/latest.json";
+
+async function loadCatalog() {
+  try {
+    const models = (await json("domains.json", Date.now())).models || {};
+    const names = Object.keys(models);
+    if (!names.length) return;
+    catalog = models;
+    const current = $("model").value;
+    setSelect($("model"), names, name => ({value: name, label: name}));
+    $("model").value = names.includes(current) ? current : names[0];
+  } catch (error) {
+    console.warn("domains.json unavailable, using the built-in model list", error);
+  }
+}
+
 /* ---------- Loading ---------- */
 
 async function loadModel() {
@@ -587,13 +608,8 @@ async function loadModel() {
   setStatus("Checking " + model + " latest run...");
 
   try {
-    const [latest, domain] = await Promise.all([
-      json(model + "/latest.json", Date.now()),
-      json(model + "/domain.json").catch(error => {
-        console.warn("domain.json unavailable", error);
-        return null;
-      })
-    ]);
+    const latest = await json(latestPath(model), Date.now());
+    const domain = catalog[model] || null;
 
     if (token !== state.loadToken) return;
 
@@ -1142,7 +1158,7 @@ $("scale").addEventListener("change", () => {
 
 $("refresh").addEventListener("click", () => {
   state.cache.clear();
-  loadModel();
+  loadCatalog().then(loadModel);
 });
 
 $("play").addEventListener("click", () => {
@@ -1157,7 +1173,7 @@ map.on("load", () => {
   /* Draw under the basemap labels so city names stay readable. */
   const labels = map.getStyle().layers.find(layer => layer.type === "symbol");
   map.addLayer(overlay, labels?.id);
-  loadModel();
+  loadCatalog().then(loadModel);
 });
 
 map.on("error", event => {
@@ -1167,7 +1183,7 @@ map.on("error", event => {
 /* Check for new runs, and new hours of a run in progress. */
 setInterval(async () => {
   try {
-    const latest = await json(state.model + "/latest.json", Date.now());
+    const latest = await json(latestPath(state.model), Date.now());
     const stamp = latest.cycle + "|" + latest.updated + "|" + latest.status;
     if (latest.cycle && stamp !== state.stamp) await loadModel();
   } catch (error) {
