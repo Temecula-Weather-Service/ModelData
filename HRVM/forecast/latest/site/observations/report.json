@@ -1,0 +1,44 @@
+{
+  "model": "HRVM",
+  "cycle": "2026122717",
+  "window_minutes": 60,
+  "bounds": {
+    "south": 31.5,
+    "north": 36.5,
+    "west": -122.0,
+    "east": -113.5
+  },
+  "sources": {
+    "CA_ASOS": {
+      "status": "downloaded",
+      "raw_rows": 1872
+    },
+    "AZ_ASOS": {
+      "status": "downloaded",
+      "raw_rows": 488
+    },
+    "NV_ASOS": {
+      "status": "downloaded",
+      "raw_rows": 263
+    },
+    "METAR": {
+      "status": "ok",
+      "count": 82,
+      "networks": [
+        "CA_ASOS",
+        "AZ_ASOS",
+        "NV_ASOS"
+      ]
+    },
+    "NDBC_station_table": {
+      "status": "downloaded",
+      "stations_in_domain": 44
+    },
+    "NDBC": {
+      "status": "no_reports",
+      "count": 0,
+      "stations_considered": 44
+    }
+  },
+  "updated_utc": "2026-12-27T18:38:49.594245+00:00"
+}

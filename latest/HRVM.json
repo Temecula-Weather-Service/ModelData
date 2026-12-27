@@ -1,0 +1,19 @@
+{
+  "model": "HRVM",
+  "cycle": "2026122717",
+  "cycle_time_utc": "2026-12-27T17:00:00+00:00",
+  "forecast_hours": 1,
+  "generated_at": "2026-12-27T19:51:00.531861+00:00",
+  "release_tag": "hrvm-2026122717",
+  "site_url": "https://models.temeculaweatherservice.com/HRVM/forecast/latest/site/",
+  "netcdf": [
+    {
+      "filename": "hrvm_f000.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2026122717/hrvm_f000.nc"
+    },
+    {
+      "filename": "hrvm_f001.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2026122717/hrvm_f001.nc"
+    }
+  ]
+}
