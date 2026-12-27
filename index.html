@@ -507,6 +507,13 @@ function framePath(layer, index) {
     frameNumber(layer, index) + ".json.gz";
 }
 
+/* 6 -> "06", 0.5 -> "00:30" */
+function leadText(lead) {
+  const minutes = Math.round(lead * 60);
+  const hours = String(Math.floor(minutes / 60)).padStart(2, "0");
+  return minutes % 60 ? hours + ":" + String(minutes % 60).padStart(2, "0") : hours;
+}
+
 function cycleText() {
   const c = String(state.cycle);
   return `${c.slice(0,4)}-${c.slice(4,6)}-${c.slice(6,8)} ${c.slice(8,10)}Z`;
@@ -515,7 +522,7 @@ function cycleText() {
 function validLabel(lead) {
   const m = String(state.cycle).match(/^(\d{4})(\d{2})(\d{2})(\d{2})$/);
   if (!m) return "";
-  const date = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] + lead));
+  const date = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4]) + lead * 3600000);
   return date.toLocaleString(undefined, {
     timeZone: "UTC", month: "short", day: "numeric",
     hour: "numeric", minute: "2-digit", timeZoneName: "short"
@@ -536,7 +543,7 @@ function populateHours(layer, wantedLead) {
 
   setSelect($("forecast"), hours, (hour, index) => ({
     value: index,
-    label: "F" + String(frameLead(layer, index)).padStart(2, "0")
+    label: "F" + leadText(frameLead(layer, index))
   }));
 
   let best = 0;
@@ -720,7 +727,7 @@ async function loadCurrentFrame() {
     showFrame(state.frame, layer);
 
     $("hourLabel").textContent =
-      "Forecast hour: F" + String(lead).padStart(2, "0");
+      "Forecast hour: F" + leadText(lead);
     $("validTime").textContent = "Valid " + validLabel(lead);
 
     const d = state.domain;
