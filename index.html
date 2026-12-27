@@ -930,7 +930,8 @@ function showFrame(frame, layer) {
 
   /* Smoothing off draws one solid cell per grid point. */
   const pixels = state.smoothing === 0;
-  const cells = pixels ? width * height : (width - 1) * (height - 1);
+  const cells = grid.native || pixels
+    ? width * height : (width - 1) * (height - 1);
   const vertices = new Float32Array(cells * 18);
   let n = 0;
   const add = (x, y, value) => {
@@ -974,10 +975,17 @@ function showFrame(frame, layer) {
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const i = y * row + x;
-        const a = vertexValues[i];
-        const b = vertexValues[i + 1];
-        const c = vertexValues[i + row];
-        const d = vertexValues[i + row + 1];
+        let a = vertexValues[i];
+        let b = vertexValues[i + 1];
+        let c = vertexValues[i + row];
+        let d = vertexValues[i + row + 1];
+
+        /* Smoothing off: the whole cell takes its own model value. */
+        const own = values[y * width + x];
+        if (pixels) {
+          if (Number.isNaN(own)) continue;
+          a = b = c = d = own;
+        }
 
         if (Number.isNaN(a) || Number.isNaN(b) ||
             Number.isNaN(c) || Number.isNaN(d)) continue;
