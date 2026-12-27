@@ -1,1 +1,14 @@
-{"model": "SCWRFLocalCoast", "cycle": "2026122716", "status": "complete", "updated": 1798394478, "path": "SCWRFLocalCoast/runs/2026122716/"}
+{
+  "model": "SCWRFLocalCoast",
+  "projection": "Lambert Conformal Conic",
+  "coordinate_system": "EPSG:4326",
+  "coordinate_source": "runs/<cycle>/data/grid.json",
+  "dx_m": 1200,
+  "e_we": 206,
+  "e_sn": 66,
+  "ref_lat": 33.303,
+  "ref_lon": -117.648,
+  "truelat1": 33.5,
+  "truelat2": 33.5,
+  "stand_lon": 154.48
+}
