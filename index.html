@@ -6,8 +6,7 @@
 <meta name="theme-color" content="#101820">
 <title>Temecula Weather Service - Model Viewer</title>
 
-<link rel="stylesheet"
-href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 
 <style>
@@ -79,9 +78,7 @@ select, button {
 }
 
 button { cursor: pointer; margin-top: 9px; }
-
 button:hover { background: #36536b; }
-
 button:disabled { opacity: .55; cursor: wait; }
 
 input[type=range] {
@@ -250,7 +247,6 @@ TEMECULA WEATHER SERVICE — NUMERICAL MODEL VIEWER
 </div>
 
 <div class="bottom">
-
 <div class="timeline-head">
 <span id="hourLabel">Forecast hour: —</span>
 <span id="validTime"></span>
@@ -261,16 +257,22 @@ TEMECULA WEATHER SERVICE — NUMERICAL MODEL VIEWER
 <input id="hour" type="range" min="0" max="0" value="0" disabled>
 <button id="next">▶</button>
 </div>
-
 </div>
 
 <script>
 "use strict";
 
+/*
+ * All model data is served by the model website.
+ * The directory structure and filenames remain unchanged.
+ */
 const DATA_BASE = "https://models.temeculaweatherservice.com";
 
 function dataUrl(path) {
-    return new URL(path.replace(/^\/+/, ""), DATA_BASE + "/").href;
+  return new URL(
+    path.replace(/^\/+/, ""),
+    DATA_BASE + "/"
+  ).href;
 }
 
 const POLL_MS = 300000;
@@ -321,17 +323,18 @@ function setProgress(value) {
     Math.max(0, Math.min(100, value)) + "%";
 }
 
-function url(path) {
-  return BASE + path.replace(/^\//, "");
-}
-
+/* Fetch JSON exclusively from the model website. */
 async function json(path) {
-  const response = await fetch(url(path), {
+  const requestUrl = dataUrl(path);
+
+  const response = await fetch(requestUrl, {
     cache: "no-store"
   });
 
   if (!response.ok) {
-    throw Error("HTTP " + response.status + ": " + path);
+    throw Error(
+      "HTTP " + response.status + ": " + requestUrl
+    );
   }
 
   return response.json();
@@ -456,6 +459,10 @@ async function dbPut(key, value) {
   });
 }
 
+/*
+ * Download and decompress forecast data.
+ * This also uses the hosted website, never GitHub.
+ */
 async function getFrame(path) {
   if (state.cache.has(path)) {
     return state.cache.get(path);
@@ -468,10 +475,15 @@ async function getFrame(path) {
     return stored;
   }
 
-  const response = await fetch(url(path));
+  const response = await fetch(dataUrl(path), {
+    cache: "no-store"
+  });
 
   if (!response.ok) {
-    throw Error("Forecast frame unavailable: " + path);
+    throw Error(
+      "Forecast frame HTTP " + response.status +
+      ": " + dataUrl(path)
+    );
   }
 
   let data;
@@ -949,11 +961,19 @@ class GridLayer {
     this.hi = Number(layer.hi);
 
     if (!Number.isFinite(this.lo)) {
-      this.lo = Math.min(...values.filter(Number.isFinite));
+      let min = Infinity;
+      for (const value of values) {
+        if (Number.isFinite(value)) min = Math.min(min, value);
+      }
+      this.lo = min;
     }
 
     if (!Number.isFinite(this.hi)) {
-      this.hi = Math.max(...values.filter(Number.isFinite));
+      let max = -Infinity;
+      for (const value of values) {
+        if (Number.isFinite(value)) max = Math.max(max, value);
+      }
+      this.hi = max;
     }
 
     if (this.hi <= this.lo) this.hi = this.lo + 1;
@@ -1154,6 +1174,7 @@ map.on("error", error => {
   }
 });
 
+/* Check for new model runs every five minutes. */
 setInterval(async () => {
   try {
     const latest = await json(
