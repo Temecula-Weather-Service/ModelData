@@ -61,7 +61,7 @@ function projectionFor(domain){
  const code='TWS:'+domain.model;
  proj4.defs(code,`+proj=lcc +lat_1=${lat1} +lat_2=${lat2} +lat_0=${lat0} +lon_0=${lon0} +datum=WGS84 +units=m +no_defs +type=crs`);
  ol.proj.proj4.register(proj4);
- const p=ol.proj.get(code);p.setUnits('m');
+ const p=ol.proj.get(code);
  return p;
 }
 function makeMap(domain,grid){
