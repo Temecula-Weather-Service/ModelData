@@ -1,0 +1,14 @@
+{
+  "model": "FSCWRF",
+  "projection": "Lambert Conformal Conic",
+  "coordinate_system": "EPSG:4326",
+  "coordinate_source": "runs/<cycle>/data/grid.json",
+  "dx_m": 15000,
+  "e_we": 135,
+  "e_sn": 63,
+  "ref_lat": 34.0,
+  "ref_lon": -124.6,
+  "truelat1": 30.0,
+  "truelat2": 45.0,
+  "stand_lon": -124.6
+}
