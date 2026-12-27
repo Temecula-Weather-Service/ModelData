@@ -11,15 +11,15 @@
   "sources": {
     "CA_ASOS": {
       "status": "downloaded",
-      "raw_rows": 1864
+      "raw_rows": 2117
     },
     "AZ_ASOS": {
       "status": "downloaded",
-      "raw_rows": 505
+      "raw_rows": 556
     },
     "NV_ASOS": {
       "status": "downloaded",
-      "raw_rows": 266
+      "raw_rows": 297
     },
     "METAR": {
       "status": "ok",
@@ -40,5 +40,5 @@
       "stations_considered": 44
     }
   },
-  "updated_utc": "2026-12-27T19:59:46.352501+00:00"
+  "updated_utc": "2026-12-27T22:45:13.192619+00:00"
 }
