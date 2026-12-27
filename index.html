@@ -267,8 +267,11 @@ TEMECULA WEATHER SERVICE — NUMERICAL MODEL VIEWER
 <script>
 "use strict";
 
-const BASE =
-"https://raw.githubusercontent.com/Temecula-Weather-Service/ModelData/main/";
+const DATA_BASE = "https://models.temeculaweatherservice.com";
+
+function dataUrl(path) {
+    return new URL(path.replace(/^\/+/, ""), DATA_BASE + "/").href;
+}
 
 const POLL_MS = 300000;
 const CACHE_LIMIT = 40;
