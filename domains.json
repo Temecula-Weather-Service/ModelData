@@ -1,0 +1,131 @@
+{
+  "models": {
+    "WCWRF": {
+      "model": "WCWRF",
+      "projection": "Lambert Conformal Conic",
+      "coordinate_system": "EPSG:4326",
+      "coordinate_source": "runs/<cycle>/data/grid.json",
+      "dx_m": 6000,
+      "e_we": 91,
+      "e_sn": 240,
+      "ref_lat": 36.614,
+      "ref_lon": -121.426,
+      "truelat1": 30.0,
+      "truelat2": 60.0,
+      "stand_lon": -73.0,
+      "bounds": [
+        [
+          29.8263,
+          -129.1049
+        ],
+        [
+          43.476,
+          -114.6456
+        ]
+      ],
+      "latest": "WCWRF/latest.json",
+      "domain": "WCWRF/domain.json"
+    },
+    "SCWRF": {
+      "model": "SCWRF",
+      "projection": "Lambert Conformal Conic",
+      "coordinate_system": "EPSG:4326",
+      "coordinate_source": "runs/<cycle>/data/grid.json",
+      "dx_m": 3600,
+      "e_we": 311,
+      "e_sn": 156,
+      "ref_lat": 34.0,
+      "ref_lon": -119.39,
+      "truelat1": 30.0,
+      "truelat2": 60.0,
+      "stand_lon": -119.39,
+      "bounds": [
+        [
+          31.2769,
+          -125.7691
+        ],
+        [
+          36.5581,
+          -113.0109
+        ]
+      ],
+      "latest": "SCWRF/latest.json",
+      "domain": "SCWRF/domain.json"
+    },
+    "SCWRFLocalCoast": {
+      "model": "SCWRFLocalCoast",
+      "projection": "Lambert Conformal Conic",
+      "coordinate_system": "EPSG:4326",
+      "coordinate_source": "runs/<cycle>/data/grid.json",
+      "dx_m": 1200,
+      "e_we": 206,
+      "e_sn": 66,
+      "ref_lat": 33.303,
+      "ref_lon": -117.648,
+      "truelat1": 33.5,
+      "truelat2": 33.5,
+      "stand_lon": -5.54,
+      "bounds": [
+        [
+          32.2408,
+          -118.8477
+        ],
+        [
+          34.3627,
+          -116.4647
+        ]
+      ],
+      "latest": "SCWRFLocalCoast/latest.json",
+      "domain": "SCWRFLocalCoast/domain.json"
+    },
+    "FSCWRF": {
+      "model": "FSCWRF",
+      "projection": "Lambert Conformal Conic",
+      "coordinate_system": "EPSG:4326",
+      "coordinate_source": "runs/<cycle>/data/grid.json",
+      "dx_m": 15000,
+      "e_we": 135,
+      "e_sn": 63,
+      "ref_lat": 34.0,
+      "ref_lon": -124.6,
+      "truelat1": 30.0,
+      "truelat2": 45.0,
+      "stand_lon": -124.6,
+      "bounds": [
+        [
+          29.3034,
+          -136.1456
+        ],
+        [
+          38.2162,
+          -113.0544
+        ]
+      ],
+      "latest": "FSCWRF/latest.json",
+      "domain": "FSCWRF/domain.json"
+    },
+    "HRVM": {
+      "model": "HRVM",
+      "projection": "Regular latitude/longitude",
+      "coordinate_system": "EPSG:4326",
+      "coordinate_source": "runs/<cycle>/data/grid.json",
+      "dx_m": 50,
+      "e_we": 97,
+      "e_sn": 67,
+      "ref_lat": 33.7871,
+      "ref_lon": -117.1917,
+      "bounds": [
+        [
+          33.7721,
+          -117.218
+        ],
+        [
+          33.8022,
+          -117.1653
+        ]
+      ],
+      "latest": "HRVM/latest.json",
+      "domain": "HRVM/domain.json"
+    }
+  }
+}
