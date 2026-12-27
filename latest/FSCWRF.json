@@ -1,0 +1,39 @@
+{
+  "model": "FSCWRF",
+  "cycle": "2026122618",
+  "cycle_time_utc": "2026-12-26T18:00:00+00:00",
+  "forecast_hours": 6,
+  "generated_at": "2026-12-27T01:19:52.094154+00:00",
+  "release_tag": "fscwrf-2026122618",
+  "site_url": "https://models.temeculaweatherservice.com/FSCWRF/forecast/latest/site/",
+  "netcdf": [
+    {
+      "filename": "wrfout_d01_2026-12-26_18-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/fscwrf-2026122618/wrfout_d01_2026-12-26_18-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2026-12-26_19-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/fscwrf-2026122618/wrfout_d01_2026-12-26_19-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2026-12-26_20-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/fscwrf-2026122618/wrfout_d01_2026-12-26_20-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2026-12-26_21-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/fscwrf-2026122618/wrfout_d01_2026-12-26_21-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2026-12-26_22-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/fscwrf-2026122618/wrfout_d01_2026-12-26_22-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2026-12-26_23-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/fscwrf-2026122618/wrfout_d01_2026-12-26_23-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2026-12-27_00-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/fscwrf-2026122618/wrfout_d01_2026-12-27_00-00-00.nc"
+    }
+  ]
+}
