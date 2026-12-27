@@ -1,0 +1,11 @@
+{
+  "model": "HRVM",
+  "projection": "Regular latitude/longitude",
+  "coordinate_system": "EPSG:4326",
+  "coordinate_source": "runs/<cycle>/data/grid.json",
+  "dx_m": 50,
+  "e_we": 97,
+  "e_sn": 67,
+  "ref_lat": 33.7871,
+  "ref_lon": -117.1917
+}
