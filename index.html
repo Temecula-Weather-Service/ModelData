@@ -940,35 +940,55 @@ function showFrame(frame, layer) {
   };
 
   if (grid.native) {
-    /* Each cell is a four-cornered shape, tilted as on the model's own grid. */
+    /*
+     * The native model stores one value at each cell centre and supplies the
+     * true corner coordinates of its curvilinear (Lambert-derived) grid.
+     * Average adjacent valid cell values onto shared vertices. The GPU then
+     * interpolates values across each cell instead of drawing flat blocks.
+     * The original grid geometry and every source model value are preserved.
+     */
     const row = width + 1;
-    const corner = (i, value) => add(xs[i], ys[i], value);
-    const centre = (x, y) => {
-      const i = y * row + x;
-      add((xs[i] + xs[i+1] + xs[i+row] + xs[i+row+1]) / 4,
-          (ys[i] + ys[i+1] + ys[i+row] + ys[i+row+1]) / 4,
-          values[y * width + x]);
-    };
+    const vertexValues = new Float32Array(row * (height + 1));
+    vertexValues.fill(NaN);
 
-    if (pixels) {
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const v = values[y * width + x];
-          if (Number.isNaN(v)) continue;
-          const i = y * row + x;
-          corner(i, v); corner(i+1, v); corner(i+row, v);
-          corner(i+1, v); corner(i+row+1, v); corner(i+row, v);
+    for (let gy = 0; gy <= height; gy++) {
+      for (let gx = 0; gx <= width; gx++) {
+        let sum = 0;
+        let count = 0;
+
+        for (let cy = gy - 1; cy <= gy; cy++) {
+          for (let cx = gx - 1; cx <= gx; cx++) {
+            if (cx < 0 || cx >= width || cy < 0 || cy >= height) continue;
+            const value = values[cy * width + cx];
+            if (!Number.isNaN(value)) {
+              sum += value;
+              count++;
+            }
+          }
         }
+
+        if (count) vertexValues[gy * row + gx] = sum / count;
       }
-    } else {
-      for (let y = 0; y < height - 1; y++) {
-        for (let x = 0; x < width - 1; x++) {
-          const i = y * width + x;
-          if (Number.isNaN(values[i] + values[i+1] +
-              values[i+width] + values[i+width+1])) continue;
-          centre(x,y); centre(x+1,y); centre(x,y+1);
-          centre(x+1,y); centre(x+1,y+1); centre(x,y+1);
-        }
+    }
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = y * row + x;
+        const a = vertexValues[i];
+        const b = vertexValues[i + 1];
+        const c = vertexValues[i + row];
+        const d = vertexValues[i + row + 1];
+
+        if (Number.isNaN(a) || Number.isNaN(b) ||
+            Number.isNaN(c) || Number.isNaN(d)) continue;
+
+        add(xs[i], ys[i], a);
+        add(xs[i + 1], ys[i + 1], b);
+        add(xs[i + row], ys[i + row], c);
+
+        add(xs[i + 1], ys[i + 1], b);
+        add(xs[i + row + 1], ys[i + row + 1], d);
+        add(xs[i + row], ys[i + row], c);
       }
     }
   } else if (pixels) {
