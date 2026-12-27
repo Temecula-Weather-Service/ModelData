@@ -1,13 +1,112 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>TWS Model Data</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Temecula Weather Service Models</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{color-scheme:dark;font:14px system-ui;background:#09111c;color:#e8f1fa}
+*{box-sizing:border-box}body{margin:0}header{padding:14px 18px;background:#101d2b;border-bottom:1px solid #26384b;font-weight:700}
+main{height:calc(100vh - 49px);display:grid;grid-template-columns:290px 1fr}
+aside{padding:14px;background:#101d2b;border-right:1px solid #26384b;overflow:auto}
+#map{min-height:360px}label{display:block;color:#9eb0c4;margin:14px 0 5px;font-size:11px;text-transform:uppercase}
+select,button,input{width:100%;padding:9px;border-radius:5px;border:1px solid #344a61;background:#18283a;color:#edf4fb}
+.row{display:flex;gap:8px;margin-top:8px}.row button{width:50%}
+#status{color:#a9bbcf;font-size:12px;margin-top:12px;min-height:35px}
+#legend{margin-top:14px}#bar{height:13px;display:flex;border-radius:3px;overflow:hidden}
+#bar span{flex:1}#ticks{display:flex;justify-content:space-between;color:#a9bbcf;font-size:10px;margin-top:4px}
+@media(max-width:720px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{max-height:42vh}#map{min-height:300px}}
+</style>
 </head>
 <body>
-    <h1>Temecula Weather Service</h1>
-    <h2>Numerical Weather Prediction Models</h2>
-    <p>WCWRF | SCWRF | FSCWRF</p>
-    <p>Model data server online.</p>
+<header>Temecula Weather Service Models</header>
+<main>
+<aside>
+<label>Model</label>
+<select id="model"><option>WCWRF</option><option>SCWRF</option><option>FSCWRF</option></select>
+<label>Field</label><select id="field"></select>
+<label>Forecast frame</label><input id="frame" type="range" min="0" max="0" value="0">
+<div class="row"><button id="prev">◀</button><button id="next">▶</button></div>
+<div class="row"><button id="play">▶</button><button id="stop">■</button></div>
+<div id="valid"></div>
+<div id="legend"><div id="legendTitle">Legend</div><div id="bar"></div><div id="ticks"></div></div>
+<div id="status">Loading…</div>
+</aside>
+<div id="map"></div>
+</main>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const state={run:null,manifest:null,domain:null,layer:null,frame:0,timer:null,controller:null};
+const REFLECTIVITY=['#04e9e7','#019ff4','#0300f4','#02fd02','#01c501','#008e00','#fdf802','#e5bc00','#fd9500','#fd0000','#d40000','#bc0000','#f800fd'];
+const VELOCITY=['#00a000','#00d000','#00ffff','#80ffff','#d9f7f7','#ffffff','#f9d0d0','#ff8080','#ff3030','#c00000'];
+const GENERIC=['#313695','#4575b4','#74add1','#abd9e9','#e0f3f8','#ffffbf','#fee090','#fdae61','#f46d43','#d73027','#a50026'];
+const map=new maplibregl.Map({container:'map',center:[-120,36],zoom:4,style:{version:8,sources:{base:{type:'raster',tiles:['https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap © CARTO'}},layers:[{id:'base',type:'raster',source:'base'}]}});
+map.addControl(new maplibregl.NavigationControl());
+let custom;
+function compile(gl,type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+function customLayer(){return {id:'model-webgl',type:'custom',renderingMode:'2d',
+onAdd(map,gl){this.gl=gl;const vs=compile(gl,gl.VERTEX_SHADER,'attribute vec2 p;attribute vec4 c;uniform mat4 m;varying vec4 v;void main(){gl_Position=m*vec4(p,0.,1.);v=c;}');const fs=compile(gl,gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 v;void main(){gl_FragColor=v;}');this.program=gl.createProgram();gl.attachShader(this.program,vs);gl.attachShader(this.program,fs);gl.linkProgram(this.program);this.buffer=gl.createBuffer();this.count=0;this.m=gl.getUniformLocation(this.program,'m');this.p=gl.getAttribLocation(this.program,'p');this.c=gl.getAttribLocation(this.program,'c');},
+set(data){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);this.count=data.length/6;},
+render(gl,matrix){if(!this.count)return;gl.useProgram(this.program);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(this.p);gl.vertexAttribPointer(this.p,2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(this.c);gl.vertexAttribPointer(this.c,4,gl.FLOAT,false,24,8);gl.uniformMatrix4fv(this.m,false,matrix);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,this.count);}
+};}
+map.on('load',async()=>{custom=customLayer();map.addLayer(custom);await loadModel($('model').value);});
+async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status+' '+url);return r.json();}
+function status(s){$('status').textContent=s;}
+function boundsFromAxes(d){return [[Math.min(...d.lons),Math.min(...d.lats)],[Math.max(...d.lons),Math.max(...d.lats)]];}
+async function loadModel(name){
+ stop();if(state.controller)state.controller.abort();status('Loading '+name+'…');
+ const latest=await getJSON(name+'/latest.json');state.run=latest.path;
+ const [manifest,domain]=await Promise.all([getJSON(state.run+'map/layers.json'),getJSON(name+'/domain.json')]);
+ state.manifest=manifest;state.domain=domain;
+ const select=$('field');select.innerHTML='';
+ for(const [label,item] of Object.entries(manifest.layers)){const o=new Option(label,item.id);select.add(o);}
+ map.fitBounds(boundsFromAxes(await getJSON(state.run+'data/grid.json')),{padding:35,duration:0});
+ await chooseLayer(select.value);
+}
+function layerMeta(){return Object.values(state.manifest.layers).find(x=>x.id===state.layer);}
+async function chooseLayer(id){state.layer=id;state.frame=0;const m=layerMeta();$('frame').max=m.hours.length-1;$('frame').value=0;await draw();}
+function edge(a,i){if(i===0)return a[0]-(a[1]-a[0])/2;if(i===a.length)return a[i-1]+(a[i-1]-a[i-2])/2;return (a[i-1]+a[i])/2;}
+function rgba(hex){const n=parseInt(hex.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255,.86];}
+function palette(name,units,meta){const s=(name+' '+units).toLowerCase();if(s.includes('reflect'))return {colors:REFLECTIVITY,min:5,max:70,ticks:['5','20','35','50','65+'],title:'Reflectivity · dBZ'};if(s.includes('velocity'))return {colors:VELOCITY,min:-80,max:80,ticks:['Toward','0','Away'],title:'Radial velocity · kt'};return {colors:GENERIC,min:Number(meta.lo)||0,max:Number(meta.hi)||100,ticks:[String(meta.lo??0),String(meta.hi??100)],title:units||name};}
+function makeVertices(grid,p){
+ const d=state.grid, out=[],w=grid.width,h=grid.height;
+ const xy=(lon,lat)=>{const q=maplibregl.MercatorCoordinate.fromLngLat([lon,Math.max(-85,Math.min(85,lat))]);return [q.x,q.y];};
+ const push=(v,c)=>out.push(v[0],v[1],...c);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const value=grid.values[y*w+x];if(value===null||!Number.isFinite(value))continue;let t=Math.max(0,Math.min(.999999,(value-p.min)/(p.max-p.min||1)));const color=rgba(p.colors[Math.floor(t*p.colors.length)]);
+ const x0=edge(d.lons,x),x1=edge(d.lons,x+1),y0=edge(d.lats,y),y1=edge(d.lats,y+1);
+ const a=xy(x0,y0),b=xy(x1,y0),c=xy(x0,y1),e=xy(x1,y1);
+ push(a,color);push(c,color);push(b,color);push(b,color);push(c,color);push(e,color);
+ }
+ return new Float32Array(out);
+}
+async function draw(){
+ const meta=layerMeta(),hour=meta.hours[state.frame];if(state.controller)state.controller.abort();state.controller=new AbortController();
+ status('Loading '+state.layer+' frame '+hour+'…');
+ try{
+ const response=await fetch(state.run+'data/'+state.layer+'_'+hour+'.json.gz',{cache:'no-store',signal:state.controller.signal});if(!response.ok)throw Error('Frame request failed: '+response.status);
+ if(!window.DecompressionStream)throw Error('Browser does not support gzip decompression');
+ const stream=new Blob([await response.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const grid=JSON.parse(await new Response(stream).text());
+ if(grid.values.length!==grid.width*grid.height)throw Error('Bad grid value count');
+ state.grid=await getJSON(state.run+'data/grid.json');
+ if(state.grid.width!==grid.width||state.grid.height!==grid.height)throw Error('Grid dimensions do not match grid.json');
+ const p=palette(grid.name,grid.units,meta);custom.set(makeVertices(grid,p));map.triggerRepaint();
+ $('valid').textContent='+'+hour+' h · '+grid.valid.replace('_',' ')+' UTC';
+ $('legendTitle').textContent=p.title;$('bar').innerHTML=p.colors.map(c=>'<span style="background:'+c+'"></span>').join('');$('ticks').innerHTML=p.ticks.map(x=>'<span>'+x+'</span>').join('');
+ status(latestStatus()+' · '+grid.width+' × '+grid.height+' · WebGL');
+ }catch(e){if(e.name!=='AbortError')status(e.message);}
+}
+function latestStatus(){return state.latest?.status||'Model data';}
+function stop(){clearInterval(state.timer);state.timer=null;}
+$('model').onchange=()=>loadModel($('model').value).catch(e=>status(e.message));
+$('field').onchange=()=>chooseLayer($('field').value).catch(e=>status(e.message));
+$('frame').oninput=()=>{state.frame=+$('frame').value;draw();};
+$('prev').onclick=()=>{$('frame').value=Math.max(0,+$('frame').value-1);state.frame=+$('frame').value;draw();};
+$('next').onclick=()=>{$('frame').value=Math.min(+$('frame').max,+$('frame').value+1);state.frame=+$('frame').value;draw();};
+$('play').onclick=()=>{if(state.timer)return;state.timer=setInterval(()=>{state.frame=(state.frame+1)%(+$('frame').max+1);$('frame').value=state.frame;draw();},900);};
+$('stop').onclick=stop;
+</script>
 </body>
 </html>
