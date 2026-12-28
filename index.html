@@ -7,7 +7,7 @@
 <title>Temecula Weather Service Models</title>
 
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
-<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js" crossorigin="anonymous"></script>
 
 <style>
 :root {
@@ -227,11 +227,12 @@ Temecula Weather Service Models
 <option value="png">Model PNG maps</option>
 </select>
 
-<label for="smoothing">Grid smoothing</label>
+<label for="smoothing">Smoothing</label>
 <select id="smoothing">
-<option value="0" selected>Off (pixels)</option>
-<option value="1">Light</option>
-<option value="2">Moderate</option>
+<option value="0">Off (pixels)</option>
+<option value="1">Bilinear</option>
+<option value="2" selected>Smooth (bicubic)</option>
+<option value="3">Extra smooth</option>
 </select>
 
 <div class="row">
@@ -290,7 +291,7 @@ const state = {
   playTimer: null,
   cache: new Map(),
   opacity: .85,
-  smoothing: 0,
+  smoothing: 2,
   loadToken: 0,
   frameToken: 0,
   fitted: ""
@@ -797,17 +798,26 @@ function updateLegend(layer) {
 
 const VS = `#version 300 es
 in vec2 a_pos;
-in float a_value;
+in vec2 a_grid;
 uniform mat4 u_matrix;
-out float v_value;
+out vec2 v_grid;
 void main() {
   gl_Position = u_matrix * vec4(a_pos, 0.0, 1.0);
-  v_value = a_value;
+  v_grid = a_grid;
 }`;
 
+/*
+ * Model values live in a float texture and are interpolated for every screen
+ * pixel, then colored. Color bands therefore follow smooth contours at any zoom.
+ * v_grid is in cell units: whole numbers are cell centres.
+ */
 const FS = `#version 300 es
 precision highp float;
-in float v_value;
+precision highp sampler2D;
+in vec2 v_grid;
+uniform sampler2D u_data;
+uniform int u_mode;       /* 0 pixels, 1 bilinear, 2 and 3 bicubic */
+uniform bool u_peaks;     /* keep small isolated cells at full strength */
 uniform float u_lo;
 uniform float u_hi;
 uniform float u_hide;
@@ -818,9 +828,116 @@ uniform vec3 u_colors[40];
 uniform float u_bounds[41];
 uniform bool u_binned;
 out vec4 outColor;
+
+const float MISSING = -1e19;
+
+float cell(ivec2 p) {
+  return texelFetch(u_data, clamp(p, ivec2(0), textureSize(u_data, 0) - 1), 0).r;
+}
+
+/* Cubic B-spline weights: smooth, and never overshoots the data. */
+vec4 spline(float t) {
+  float t2 = t * t, t3 = t2 * t;
+  return vec4((1.0 - t) * (1.0 - t) * (1.0 - t),
+              3.0 * t3 - 6.0 * t2 + 4.0,
+              -3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0,
+              t3) / 6.0;
+}
+
+/* Catmull-Rom weights: the curve passes through every model value. */
+vec4 cubic(float t) {
+  float t2 = t * t, t3 = t2 * t;
+  return vec4(-t3 + 2.0 * t2 - t,
+              3.0 * t3 - 5.0 * t2 + 2.0,
+              -3.0 * t3 + 4.0 * t2 + t,
+              t3 - t2) * 0.5;
+}
+
+/* Clamped to the four surrounding values so it cannot invent new extremes. */
+float sharp(float own) {
+  ivec2 base = ivec2(floor(v_grid));
+  vec2 f = fract(v_grid);
+  vec4 wx = cubic(f.x), wy = cubic(f.y);
+  float sum = 0.0, low = 1e20, high = -1e20;
+  for (int j = 0; j < 4; j++) {
+    for (int i = 0; i < 4; i++) {
+      float v = cell(base + ivec2(i - 1, j - 1));
+      if (v < MISSING) v = own;
+      sum += v * wx[i] * wy[j];
+      if ((i == 1 || i == 2) && (j == 1 || j == 2)) {
+        low = min(low, v);
+        high = max(high, v);
+      }
+    }
+  }
+  return clamp(sum, low, high);
+}
+
+/* Missing neighbours are left out and the other weights rescaled. */
+float interpolate(float own) {
+  ivec2 base = ivec2(floor(v_grid));
+  vec2 f = fract(v_grid);
+  float sum = 0.0, total = 0.0;
+
+  if (u_mode == 1) {
+    for (int j = 0; j <= 1; j++) {
+      for (int i = 0; i <= 1; i++) {
+        float v = cell(base + ivec2(i, j));
+        if (v < MISSING) continue;
+        float w = (i == 0 ? 1.0 - f.x : f.x) * (j == 0 ? 1.0 - f.y : f.y);
+        sum += v * w;
+        total += w;
+      }
+    }
+  } else {
+    vec4 wx = spline(f.x), wy = spline(f.y);
+    for (int j = 0; j < 4; j++) {
+      for (int i = 0; i < 4; i++) {
+        float v = cell(base + ivec2(i - 1, j - 1));
+        if (v < MISSING) continue;
+        float w = wx[i] * wy[j];
+        sum += v * w;
+        total += w;
+      }
+    }
+  }
+  return total > 0.0 ? sum / total : own;
+}
+
+/* Precipitation type: smooth the boundaries without inventing in-between types. */
+float vote() {
+  ivec2 base = ivec2(floor(v_grid));
+  vec2 f = fract(v_grid);
+  float v[4], w[4];
+  for (int k = 0; k < 4; k++) {
+    ivec2 o = ivec2(k % 2, k / 2);
+    v[k] = floor(cell(base + o) + 0.5);
+    w[k] = (o.x == 0 ? 1.0 - f.x : f.x) * (o.y == 0 ? 1.0 - f.y : f.y);
+  }
+  float best = 0.0, bestWeight = -1.0;
+  for (int k = 0; k < 4; k++) {
+    if (v[k] < MISSING) continue;
+    float weight = 0.0;
+    for (int m = 0; m < 4; m++) if (v[m] == v[k]) weight += w[m];
+    if (weight > bestWeight) { best = v[k]; bestWeight = weight; }
+  }
+  return best;
+}
+
 void main() {
-  float value = u_categorical ? floor(v_value + 0.5) : v_value;
-  if (value < u_hide) discard;
+  float own = cell(ivec2(floor(v_grid + 0.5)));
+  float value = own;
+  if (u_mode > 0) value = u_categorical ? vote() : u_peaks ? sharp(own) : interpolate(own);
+  else if (u_categorical) value = floor(own + 0.5);
+
+  /* Antialias the outer edge of thresholded fields when smoothing. */
+  float edge = max(fwidth(value), 1e-6);
+  if (own < MISSING) discard;
+  float alpha = u_mode == 0 || u_categorical
+    ? step(u_hide, value)
+    : clamp((value - u_hide) / edge + 0.5, 0.0, 1.0);
+  if (alpha <= 0.0) discard;
+  alpha *= u_opacity;
 
   float t = clamp((value - u_lo) / (u_hi - u_lo), 0.0, 1.0);
   vec3 color;
@@ -839,7 +956,7 @@ void main() {
     color = mix(u_colors[i], u_colors[min(i + 1, u_count - 1)], fract(x));
   }
 
-  outColor = vec4(color * u_opacity, u_opacity);
+  outColor = vec4(color * alpha, alpha);
 }`;
 
 function shader(gl, type, source) {
@@ -871,8 +988,9 @@ const overlay = {
     }
     this.vao = gl.createVertexArray();
     this.buffer = gl.createBuffer();
+    this.texture = gl.createTexture();
     this.u = {};
-    for (const name of ["matrix","lo","hi","hide","opacity","categorical","count","colors","binned","bounds"]) {
+    for (const name of ["matrix","lo","hi","hide","opacity","categorical","count","colors","binned","bounds","data","mode","peaks"]) {
       this.u[name] = gl.getUniformLocation(this.program, "u_" + name);
     }
   },
@@ -890,14 +1008,29 @@ const overlay = {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
       gl.bufferData(gl.ARRAY_BUFFER, this.vertices, gl.DYNAMIC_DRAW);
       const position = gl.getAttribLocation(this.program, "a_pos");
-      const value = gl.getAttribLocation(this.program, "a_value");
+      const cellPos = gl.getAttribLocation(this.program, "a_grid");
       gl.enableVertexAttribArray(position);
-      gl.enableVertexAttribArray(value);
-      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 12, 0);
-      gl.vertexAttribPointer(value, 1, gl.FLOAT, false, 12, 8);
+      gl.enableVertexAttribArray(cellPos);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 16, 0);
+      gl.vertexAttribPointer(cellPos, 2, gl.FLOAT, false, 16, 8);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, this.width, this.height, 0,
+        gl.RED, gl.FLOAT, this.field);
       this.dirty = false;
     }
 
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.texture);
+    gl.uniform1i(this.u.data, 0);
+    gl.uniform1i(this.u.mode, this.mode);
+    gl.uniform1i(this.u.peaks, this.peaks);
     gl.uniformMatrix4fv(this.u.matrix, false, matrix);
     gl.uniform1f(this.u.lo, this.lo);
     gl.uniform1f(this.u.hi, this.hi);
@@ -915,143 +1048,88 @@ const overlay = {
   }
 };
 
-/* NaN-aware 3x3 average, used by the "Grid smoothing" control. */
-function smooth(values, width, height, passes) {
-  let input = values;
-  for (let p = 0; p < passes; p++) {
-    const output = input.slice();
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        if (Number.isNaN(input[y * width + x])) continue;
-        let sum = 0, n = 0;
-        for (let j = Math.max(0, y-1); j <= Math.min(height-1, y+1); j++) {
-          for (let i = Math.max(0, x-1); i <= Math.min(width-1, x+1); i++) {
-            const v = input[j * width + i];
-            if (!Number.isNaN(v)) { sum += v; n++; }
-          }
+/* NaN-aware 1-2-1 blur, used only by "Extra smooth". */
+function blur(values, width, height) {
+  const output = values.slice();
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (Number.isNaN(values[y * width + x])) continue;
+      let sum = 0, total = 0;
+      for (let j = Math.max(0, y-1); j <= Math.min(height-1, y+1); j++) {
+        for (let i = Math.max(0, x-1); i <= Math.min(width-1, x+1); i++) {
+          const v = values[j * width + i];
+          if (Number.isNaN(v)) continue;
+          const w = (i === x ? 2 : 1) * (j === y ? 2 : 1);
+          sum += v * w;
+          total += w;
         }
-        output[y * width + x] = sum / n;
       }
+      output[y * width + x] = sum / total;
     }
-    input = output;
   }
-  return input;
+  return output;
 }
 
 function showFrame(frame, layer) {
   const {grid} = frame;
   const {width, height} = grid;
   const style = styleFor(layer);
-  const values = style.categorical
-    ? frame.values
-    : smooth(frame.values, width, height, state.smoothing);
+  let values = frame.values;
+
+  /*
+   * "No echo" is stored as -35 dBZ. Blending toward that would shrink every
+   * echo, so treat anything below 0 dBZ as 0.
+   */
+  if (layer.id.includes("reflectivity")) {
+    values = values.map(v => v < 0 ? 0 : v);
+  }
+  if (state.smoothing === 3 && !style.categorical) {
+    values = blur(values, width, height);
+  }
 
   const mercX = lon => maplibregl.MercatorCoordinate.fromLngLat([lon, 0]).x;
   const mercY = lat => maplibregl.MercatorCoordinate.fromLngLat([0, lat]).y;
-  const xs = grid.native ? grid.corner_lons.map(mercX) : grid.lons.map(mercX);
-  const ys = grid.native ? grid.corner_lats.map(mercY) : grid.lats.map(mercY);
-
-  /* Smoothing off draws one solid cell per grid point. */
-  const pixels = state.smoothing === 0;
-  const cells = grid.native || pixels
-    ? width * height : (width - 1) * (height - 1);
-  const vertices = new Float32Array(cells * 18);
-  let n = 0;
-  const add = (x, y, value) => {
-    vertices[n++] = x;
-    vertices[n++] = y;
-    vertices[n++] = value;
-  };
+  let xs, ys;
 
   if (grid.native) {
-    /*
-     * The native model stores one value at each cell centre and supplies the
-     * true corner coordinates of its curvilinear (Lambert-derived) grid.
-     * Average adjacent valid cell values onto shared vertices. The GPU then
-     * interpolates values across each cell instead of drawing flat blocks.
-     * The original grid geometry and every source model value are preserved.
-     */
-    const row = width + 1;
-    const vertexValues = new Float32Array(row * (height + 1));
-    vertexValues.fill(NaN);
-
-    for (let gy = 0; gy <= height; gy++) {
-      for (let gx = 0; gx <= width; gx++) {
-        let sum = 0;
-        let count = 0;
-
-        for (let cy = gy - 1; cy <= gy; cy++) {
-          for (let cx = gx - 1; cx <= gx; cx++) {
-            if (cx < 0 || cx >= width || cy < 0 || cy >= height) continue;
-            const value = values[cy * width + cx];
-            if (!Number.isNaN(value)) {
-              sum += value;
-              count++;
-            }
-          }
-        }
-
-        if (count) vertexValues[gy * row + gx] = sum / count;
-      }
-    }
-
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const i = y * row + x;
-        let a = vertexValues[i];
-        let b = vertexValues[i + 1];
-        let c = vertexValues[i + row];
-        let d = vertexValues[i + row + 1];
-
-        /* Smoothing off: the whole cell takes its own model value. */
-        const own = values[y * width + x];
-        if (pixels) {
-          if (Number.isNaN(own)) continue;
-          a = b = c = d = own;
-        }
-
-        if (Number.isNaN(a) || Number.isNaN(b) ||
-            Number.isNaN(c) || Number.isNaN(d)) continue;
-
-        add(xs[i], ys[i], a);
-        add(xs[i + 1], ys[i + 1], b);
-        add(xs[i + row], ys[i + row], c);
-
-        add(xs[i + 1], ys[i + 1], b);
-        add(xs[i + row + 1], ys[i + row + 1], d);
-        add(xs[i + row], ys[i + row], c);
-      }
-    }
-  } else if (pixels) {
+    /* The model supplies the true corners of each curvilinear cell. */
+    xs = grid.corner_lons.map(mercX);
+    ys = grid.corner_lats.map(mercY);
+  } else {
     /* Cell edges sit halfway between neighbouring grid points. */
     const edges = p => Array.from({length: p.length + 1}, (_, i) =>
       i === 0 ? p[0] - (p[1] - p[0]) / 2 :
       i === p.length ? p[i-1] + (p[i-1] - p[i-2]) / 2 :
       (p[i-1] + p[i]) / 2);
-    const ex = edges(xs);
-    const ey = edges(ys);
+    const ex = edges(grid.lons.map(mercX));
+    const ey = edges(grid.lats.map(mercY));
+    xs = [];
+    ys = [];
+    for (const y of ey) for (const x of ex) { xs.push(x); ys.push(y); }
+  }
 
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const v = values[y * width + x];
-        if (Number.isNaN(v)) continue;
-        add(ex[x], ey[y], v); add(ex[x+1], ey[y], v); add(ex[x], ey[y+1], v);
-        add(ex[x+1], ey[y], v); add(ex[x+1], ey[y+1], v); add(ex[x], ey[y+1], v);
-      }
-    }
-  } else {
-    const point = (x, y) => add(xs[x], ys[y], values[y * width + x]);
+  /* Two triangles per cell, each vertex tagged with its position in the grid. */
+  const row = width + 1;
+  const vertices = new Float32Array(width * height * 24);
+  let n = 0;
+  const add = (x, y) => {
+    const i = y * row + x;
+    vertices[n++] = xs[i];
+    vertices[n++] = ys[i];
+    vertices[n++] = x - 0.5;
+    vertices[n++] = y - 0.5;
+  };
 
-    for (let y = 0; y < height - 1; y++) {
-      for (let x = 0; x < width - 1; x++) {
-        const i = y * width + x;
-        if (Number.isNaN(values[i] + values[i+1] +
-            values[i+width] + values[i+width+1])) continue;
-        point(x,y); point(x+1,y); point(x,y+1);
-        point(x+1,y); point(x+1,y+1); point(x,y+1);
-      }
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (Number.isNaN(values[y * width + x])) continue;
+      add(x, y); add(x+1, y); add(x, y+1);
+      add(x+1, y); add(x+1, y+1); add(x, y+1);
     }
   }
+
+  /* NaN is not reliable inside shaders, so send a sentinel instead. */
+  const field = values.map(v => Number.isNaN(v) ? -1e20 : v);
 
   const colors = new Float32Array(40 * 3);
   style.colors.forEach((hex, i) => {
@@ -1070,7 +1148,11 @@ function showFrame(frame, layer) {
 
   Object.assign(overlay, {
     vertices: vertices.subarray(0, n),
-    count: n / 3,
+    count: n / 4,
+    field, width, height,
+    mode: state.smoothing,
+    /* Fields with a display threshold: rain, echoes, snow and the like. */
+    peaks: state.smoothing === 2 && Number.isFinite(style.min),
     dirty: true,
     lo, hi,
     hide: Number.isFinite(style.min) ? style.min - 1e-6 : -1e30,
