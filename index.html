@@ -227,18 +227,10 @@ Temecula Weather Service Models
 <option value="png">Model PNG maps</option>
 </select>
 
-<label for="colorMode">Color blending</label>
-<select id="colorMode">
-<option value="gradient" selected>Gradient (soft)</option>
-<option value="stepped">Stepped bands</option>
-</select>
-
 <label for="smoothing">Smoothing</label>
 <select id="smoothing">
-<option value="0">Off (pixels)</option>
-<option value="1">Bilinear</option>
-<option value="2" selected>Smooth (bicubic)</option>
-<option value="3">Extra smooth</option>
+<option value="1" selected>On</option>
+<option value="0">Off (model pixels)</option>
 </select>
 
 <div class="row">
@@ -297,7 +289,7 @@ const state = {
   playTimer: null,
   cache: new Map(),
   opacity: .85,
-  smoothing: 2,
+  smoothing: 1,
   loadToken: 0,
   frameToken: 0,
   fitted: ""
@@ -768,8 +760,7 @@ function prefetchNext(current) {
 function updateLegend(layer) {
   const style = styleFor(layer);
   const colors = style.colors.map(c => "#" + c);
-  const blocks = style.categorical ||
-    (!!style.bounds && $("colorMode").value === "stepped");
+  const blocks = style.categorical || !state.smoothing;
   const stops = blocks
     ? colors.map((c, i) =>
         `${c} ${i*100/colors.length}% ${(i+1)*100/colors.length}%`)
@@ -823,8 +814,7 @@ precision highp float;
 precision highp sampler2D;
 in vec2 v_grid;
 uniform sampler2D u_data;
-uniform int u_mode;       /* 0 pixels, 1 bilinear, 2 and 3 bicubic */
-uniform bool u_peaks;     /* keep small isolated cells at full strength */
+uniform bool u_smooth;    /* false draws the raw model cells */
 uniform float u_lo;
 uniform float u_hi;
 uniform float u_hide;
@@ -834,7 +824,6 @@ uniform int u_count;
 uniform vec3 u_colors[40];
 uniform float u_bounds[41];
 uniform bool u_binned;
-uniform bool u_gradient;  /* fade between NWS bands */
 out vec4 outColor;
 
 const float MISSING = -1e19;
@@ -843,70 +832,19 @@ float cell(ivec2 p) {
   return texelFetch(u_data, clamp(p, ivec2(0), textureSize(u_data, 0) - 1), 0).r;
 }
 
-/* Cubic B-spline weights: smooth, and never overshoots the data. */
-vec4 spline(float t) {
-  float t2 = t * t, t3 = t2 * t;
-  return vec4((1.0 - t) * (1.0 - t) * (1.0 - t),
-              3.0 * t3 - 6.0 * t2 + 4.0,
-              -3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0,
-              t3) / 6.0;
-}
-
-/* Catmull-Rom weights: the curve passes through every model value. */
-vec4 cubic(float t) {
-  float t2 = t * t, t3 = t2 * t;
-  return vec4(-t3 + 2.0 * t2 - t,
-              3.0 * t3 - 5.0 * t2 + 2.0,
-              -3.0 * t3 + 4.0 * t2 + t,
-              t3 - t2) * 0.5;
-}
-
-/* Clamped to the four surrounding values so it cannot invent new extremes. */
-float sharp(float own) {
-  ivec2 base = ivec2(floor(v_grid));
-  vec2 f = fract(v_grid);
-  vec4 wx = cubic(f.x), wy = cubic(f.y);
-  float sum = 0.0, low = 1e20, high = -1e20;
-  for (int j = 0; j < 4; j++) {
-    for (int i = 0; i < 4; i++) {
-      float v = cell(base + ivec2(i - 1, j - 1));
-      if (v < MISSING) v = own;
-      sum += v * wx[i] * wy[j];
-      if ((i == 1 || i == 2) && (j == 1 || j == 2)) {
-        low = min(low, v);
-        high = max(high, v);
-      }
-    }
-  }
-  return clamp(sum, low, high);
-}
-
 /* Missing neighbours are left out and the other weights rescaled. */
 float interpolate(float own) {
   ivec2 base = ivec2(floor(v_grid));
   vec2 f = fract(v_grid);
   float sum = 0.0, total = 0.0;
 
-  if (u_mode == 1) {
-    for (int j = 0; j <= 1; j++) {
-      for (int i = 0; i <= 1; i++) {
-        float v = cell(base + ivec2(i, j));
-        if (v < MISSING) continue;
-        float w = (i == 0 ? 1.0 - f.x : f.x) * (j == 0 ? 1.0 - f.y : f.y);
-        sum += v * w;
-        total += w;
-      }
-    }
-  } else {
-    vec4 wx = spline(f.x), wy = spline(f.y);
-    for (int j = 0; j < 4; j++) {
-      for (int i = 0; i < 4; i++) {
-        float v = cell(base + ivec2(i - 1, j - 1));
-        if (v < MISSING) continue;
-        float w = wx[i] * wy[j];
-        sum += v * w;
-        total += w;
-      }
+  for (int j = 0; j <= 1; j++) {
+    for (int i = 0; i <= 1; i++) {
+      float v = cell(base + ivec2(i, j));
+      if (v < MISSING) continue;
+      float w = (i == 0 ? 1.0 - f.x : f.x) * (j == 0 ? 1.0 - f.y : f.y);
+      sum += v * w;
+      total += w;
     }
   }
   return total > 0.0 ? sum / total : own;
@@ -935,13 +873,13 @@ float vote() {
 void main() {
   float own = cell(ivec2(floor(v_grid + 0.5)));
   float value = own;
-  if (u_mode > 0) value = u_categorical ? vote() : u_peaks ? sharp(own) : interpolate(own);
+  if (u_smooth) value = u_categorical ? vote() : interpolate(own);
   else if (u_categorical) value = floor(own + 0.5);
 
   /* Antialias the outer edge of thresholded fields when smoothing. */
   float edge = max(fwidth(value), 1e-6);
   if (own < MISSING) discard;
-  float alpha = u_mode == 0 || u_categorical
+  float alpha = !u_smooth || u_categorical
     ? step(u_hide, value)
     : clamp((value - u_hide) / edge + 0.5, 0.0, 1.0);
   if (alpha <= 0.0) discard;
@@ -950,7 +888,7 @@ void main() {
   float t = clamp((value - u_lo) / (u_hi - u_lo), 0.0, 1.0);
   vec3 color;
 
-  if (u_binned && u_gradient) {
+  if (u_binned && u_smooth) {
     /* Each NWS color sits at the middle of its band and fades to the next. */
     color = u_colors[0];
     for (int i = 1; i < u_count; i++) {
@@ -972,7 +910,9 @@ void main() {
   } else {
     float x = t * float(u_count - 1);
     int i = int(floor(x));
-    color = mix(u_colors[i], u_colors[min(i + 1, u_count - 1)], fract(x));
+    color = u_smooth
+      ? mix(u_colors[i], u_colors[min(i + 1, u_count - 1)], fract(x))
+      : u_colors[i];
   }
 
   outColor = vec4(color * alpha, alpha);
@@ -1009,7 +949,7 @@ const overlay = {
     this.buffer = gl.createBuffer();
     this.texture = gl.createTexture();
     this.u = {};
-    for (const name of ["matrix","lo","hi","hide","opacity","categorical","count","colors","binned","bounds","data","mode","peaks","gradient"]) {
+    for (const name of ["matrix","lo","hi","hide","opacity","categorical","count","colors","binned","bounds","data","smooth"]) {
       this.u[name] = gl.getUniformLocation(this.program, "u_" + name);
     }
   },
@@ -1048,9 +988,7 @@ const overlay = {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     gl.uniform1i(this.u.data, 0);
-    gl.uniform1i(this.u.mode, this.mode);
-    gl.uniform1i(this.u.peaks, this.peaks);
-    gl.uniform1i(this.u.gradient, $("colorMode").value === "gradient");
+    gl.uniform1i(this.u.smooth, this.smooth);
     gl.uniformMatrix4fv(this.u.matrix, false, matrix);
     gl.uniform1f(this.u.lo, this.lo);
     gl.uniform1f(this.u.hi, this.hi);
@@ -1068,28 +1006,6 @@ const overlay = {
   }
 };
 
-/* NaN-aware 1-2-1 blur, used only by "Extra smooth". */
-function blur(values, width, height) {
-  const output = values.slice();
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (Number.isNaN(values[y * width + x])) continue;
-      let sum = 0, total = 0;
-      for (let j = Math.max(0, y-1); j <= Math.min(height-1, y+1); j++) {
-        for (let i = Math.max(0, x-1); i <= Math.min(width-1, x+1); i++) {
-          const v = values[j * width + i];
-          if (Number.isNaN(v)) continue;
-          const w = (i === x ? 2 : 1) * (j === y ? 2 : 1);
-          sum += v * w;
-          total += w;
-        }
-      }
-      output[y * width + x] = sum / total;
-    }
-  }
-  return output;
-}
-
 function showFrame(frame, layer) {
   const {grid} = frame;
   const {width, height} = grid;
@@ -1100,11 +1016,8 @@ function showFrame(frame, layer) {
    * "No echo" is stored as -35 dBZ. Blending toward that would shrink every
    * echo, so treat anything below 0 dBZ as 0.
    */
-  if (layer.id.includes("reflectivity")) {
+  if (state.smoothing && layer.id.includes("reflectivity")) {
     values = values.map(v => v < 0 ? 0 : v);
-  }
-  if (state.smoothing === 3 && !style.categorical) {
-    values = blur(values, width, height);
   }
 
   const mercX = lon => maplibregl.MercatorCoordinate.fromLngLat([lon, 0]).x;
@@ -1169,11 +1082,9 @@ function showFrame(frame, layer) {
   Object.assign(overlay, {
     vertices: vertices.subarray(0, n),
     count: n / 4,
-    field, width, height,
-    mode: state.smoothing,
-    /* Fields with a display threshold: rain, echoes, snow and the like. */
-    peaks: state.smoothing === 2 && Number.isFinite(style.min),
     dirty: true,
+    field, width, height,
+    smooth: !!state.smoothing,
     lo, hi,
     hide: Number.isFinite(style.min) ? style.min - 1e-6 : -1e30,
     categorical: style.categorical,
@@ -1259,11 +1170,6 @@ $("opacity").addEventListener("input", () => {
 $("smoothing").addEventListener("change", () => {
   state.smoothing = Number($("smoothing").value);
   if (state.frame && state.layer) loadCurrentFrame();
-});
-
-$("colorMode").addEventListener("change", () => {
-  if (state.layer) updateLegend(state.layer);
-  map.triggerRepaint();
 });
 
 $("scale").addEventListener("change", () => {
