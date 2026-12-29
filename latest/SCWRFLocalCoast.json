@@ -1,75 +1,75 @@
 {
   "model": "SCWRFLocalCoast",
-  "cycle": "2026122818",
-  "cycle_time_utc": "2026-12-28T18:00:00+00:00",
+  "cycle": "2026122906",
+  "cycle_time_utc": "2026-12-29T06:00:00+00:00",
   "forecast_hours": 15,
-  "generated_at": "2026-12-29T00:23:17.481285+00:00",
-  "release_tag": "scwrflocalcoast-2026122818",
+  "generated_at": "2026-12-29T09:00:44.468862+00:00",
+  "release_tag": "scwrflocalcoast-2026122906",
   "site_url": "https://models.temeculaweatherservice.com/SCWRFLocalCoast/forecast/latest/site/",
   "netcdf": [
     {
       "filename": "scwrflocalcoast_f000.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f000.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f000.nc"
     },
     {
       "filename": "scwrflocalcoast_f001.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f001.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f001.nc"
     },
     {
       "filename": "scwrflocalcoast_f002.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f002.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f002.nc"
     },
     {
       "filename": "scwrflocalcoast_f003.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f003.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f003.nc"
     },
     {
       "filename": "scwrflocalcoast_f004.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f004.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f004.nc"
     },
     {
       "filename": "scwrflocalcoast_f005.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f005.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f005.nc"
     },
     {
       "filename": "scwrflocalcoast_f006.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f006.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f006.nc"
     },
     {
       "filename": "scwrflocalcoast_f007.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f007.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f007.nc"
     },
     {
       "filename": "scwrflocalcoast_f008.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f008.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f008.nc"
     },
     {
       "filename": "scwrflocalcoast_f009.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f009.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f009.nc"
     },
     {
       "filename": "scwrflocalcoast_f010.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f010.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f010.nc"
     },
     {
       "filename": "scwrflocalcoast_f011.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f011.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f011.nc"
     },
     {
       "filename": "scwrflocalcoast_f012.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f012.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f012.nc"
     },
     {
       "filename": "scwrflocalcoast_f013.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f013.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f013.nc"
     },
     {
       "filename": "scwrflocalcoast_f014.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f014.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f014.nc"
     },
     {
       "filename": "scwrflocalcoast_f015.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122818/scwrflocalcoast_f015.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/scwrflocalcoast-2026122906/scwrflocalcoast_f015.nc"
     }
   ]
 }
