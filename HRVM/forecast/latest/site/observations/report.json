@@ -1,6 +1,6 @@
 {
   "model": "HRVM",
-  "cycle": "2026123021",
+  "cycle": "2026123121",
   "window_minutes": 60,
   "bounds": {
     "south": 31.5,
@@ -11,19 +11,19 @@
   "sources": {
     "CA_ASOS": {
       "status": "downloaded",
-      "raw_rows": 2246
+      "raw_rows": 2110
     },
     "AZ_ASOS": {
       "status": "downloaded",
-      "raw_rows": 568
+      "raw_rows": 546
     },
     "NV_ASOS": {
       "status": "downloaded",
-      "raw_rows": 300
+      "raw_rows": 302
     },
     "METAR": {
       "status": "ok",
-      "count": 85,
+      "count": 84,
       "networks": [
         "CA_ASOS",
         "AZ_ASOS",
@@ -40,5 +40,5 @@
       "stations_considered": 44
     }
   },
-  "updated_utc": "2026-12-31T00:09:42.875717+00:00"
+  "updated_utc": "2027-01-01T00:00:01.637606+00:00"
 }
