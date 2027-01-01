@@ -1,6 +1,6 @@
 {
   "model": "SCWRFLocalCoast",
-  "cycle": "2026123118",
+  "cycle": "2027010106",
   "window_minutes": 60,
   "bounds": {
     "south": 31.5,
@@ -11,19 +11,19 @@
   "sources": {
     "CA_ASOS": {
       "status": "downloaded",
-      "raw_rows": 2089
+      "raw_rows": 2028
     },
     "AZ_ASOS": {
       "status": "downloaded",
-      "raw_rows": 528
+      "raw_rows": 508
     },
     "NV_ASOS": {
       "status": "downloaded",
-      "raw_rows": 286
+      "raw_rows": 291
     },
     "METAR": {
       "status": "ok",
-      "count": 83,
+      "count": 82,
       "networks": [
         "CA_ASOS",
         "AZ_ASOS",
@@ -32,13 +32,13 @@
     },
     "NDBC_station_table": {
       "status": "downloaded",
-      "stations_in_domain": 44
+      "stations_in_domain": 43
     },
     "NDBC": {
       "status": "no_reports",
       "count": 0,
-      "stations_considered": 44
+      "stations_considered": 43
     }
   },
-  "updated_utc": "2026-12-31T20:18:05.061087+00:00"
+  "updated_utc": "2027-01-01T07:43:21.207665+00:00"
 }
