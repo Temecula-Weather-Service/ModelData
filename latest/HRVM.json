@@ -1,39 +1,39 @@
 {
   "model": "HRVM",
-  "cycle": "2026123121",
-  "cycle_time_utc": "2026-12-31T21:00:00+00:00",
+  "cycle": "2027010121",
+  "cycle_time_utc": "2027-01-01T21:00:00+00:00",
   "forecast_hours": 6,
-  "generated_at": "2027-01-01T02:13:22.518629+00:00",
-  "release_tag": "hrvm-2026123121",
+  "generated_at": "2027-01-02T03:06:39.494430+00:00",
+  "release_tag": "hrvm-2027010121",
   "site_url": "https://models.temeculaweatherservice.com/HRVM/forecast/latest/site/",
   "netcdf": [
     {
       "filename": "hrvm_f000.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2026123121/hrvm_f000.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2027010121/hrvm_f000.nc"
     },
     {
       "filename": "hrvm_f001.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2026123121/hrvm_f001.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2027010121/hrvm_f001.nc"
     },
     {
       "filename": "hrvm_f002.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2026123121/hrvm_f002.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2027010121/hrvm_f002.nc"
     },
     {
       "filename": "hrvm_f003.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2026123121/hrvm_f003.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2027010121/hrvm_f003.nc"
     },
     {
       "filename": "hrvm_f004.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2026123121/hrvm_f004.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2027010121/hrvm_f004.nc"
     },
     {
       "filename": "hrvm_f005.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2026123121/hrvm_f005.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2027010121/hrvm_f005.nc"
     },
     {
       "filename": "hrvm_f006.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2026123121/hrvm_f006.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/hrvm-2027010121/hrvm_f006.nc"
     }
   ]
 }
