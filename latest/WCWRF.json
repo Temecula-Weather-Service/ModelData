@@ -1,87 +1,87 @@
 {
   "model": "WCWRF",
-  "cycle": "2027010115",
-  "cycle_time_utc": "2027-01-01T15:00:00+00:00",
+  "cycle": "2027010121",
+  "cycle_time_utc": "2027-01-01T21:00:00+00:00",
   "forecast_hours": 18,
-  "generated_at": "2027-01-01T22:23:20.131973+00:00",
-  "release_tag": "wcwrf-2027010115",
+  "generated_at": "2027-01-02T04:20:34.782000+00:00",
+  "release_tag": "wcwrf-2027010121",
   "site_url": "https://models.temeculaweatherservice.com/WCWRF/forecast/latest/site/",
   "netcdf": [
     {
-      "filename": "wrfout_d01_2027-01-01_15-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-01_15-00-00.nc"
-    },
-    {
-      "filename": "wrfout_d01_2027-01-01_16-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-01_16-00-00.nc"
-    },
-    {
-      "filename": "wrfout_d01_2027-01-01_17-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-01_17-00-00.nc"
-    },
-    {
-      "filename": "wrfout_d01_2027-01-01_18-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-01_18-00-00.nc"
-    },
-    {
-      "filename": "wrfout_d01_2027-01-01_19-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-01_19-00-00.nc"
-    },
-    {
-      "filename": "wrfout_d01_2027-01-01_20-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-01_20-00-00.nc"
-    },
-    {
       "filename": "wrfout_d01_2027-01-01_21-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-01_21-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-01_21-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-01_22-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-01_22-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-01_22-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-01_23-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-01_23-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-01_23-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_00-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_00-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_00-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_01-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_01-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_01-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_02-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_02-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_02-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_03-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_03-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_03-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_04-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_04-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_04-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_05-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_05-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_05-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_06-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_06-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_06-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_07-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_07-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_07-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_08-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_08-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_08-00-00.nc"
     },
     {
       "filename": "wrfout_d01_2027-01-02_09-00-00.nc",
-      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010115/wrfout_d01_2027-01-02_09-00-00.nc"
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_09-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2027-01-02_10-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_10-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2027-01-02_11-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_11-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2027-01-02_12-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_12-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2027-01-02_13-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_13-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2027-01-02_14-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_14-00-00.nc"
+    },
+    {
+      "filename": "wrfout_d01_2027-01-02_15-00-00.nc",
+      "url": "https://github.com/Temecula-Weather-Service/ModelData/releases/download/wcwrf-2027010121/wrfout_d01_2027-01-02_15-00-00.nc"
     }
   ]
 }\n
